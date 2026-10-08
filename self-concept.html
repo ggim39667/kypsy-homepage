@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>마음결</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-a: #eef0fb;
+    --bg-b: #eaf3fb;
+    --ink: #3f3a52;
+    --ink-soft: #7a7391;
+    --accent: #8c7ae6;
+    --accent-deep: #7361d6;
+    --accent-soft: #cfc4f7;
+    --ink-purple: #504395;
+    --card: #ffffff;
+    --card-border: #e7e2f5;
+    --good: #6fae8f;
+    --warn: #d98e6b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: linear-gradient(160deg, var(--bg-a) 0%, var(--bg-b) 100%);
+    font-family: "Segoe UI", "Malgun Gothic", sans-serif;
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    word-break: keep-all;
+  }
+  h1, h2, .brand {
+    font-family: "Jua", "Segoe UI", "Malgun Gothic", sans-serif;
+    font-weight: 400;
+    color: var(--accent-deep);
+  }
+  .wrap {
+    width: 100%;
+    max-width: 560px;
+    padding: 24px 20px 40px;
+    flex: 1;
+  }
+  header.topnav {
+    width: 100%;
+    max-width: 560px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 16px 20px 0;
+    min-height: 54px;
+  }
+  header.topnav nav { margin-left: auto; }
+  .is-hidden { display: none !important; }
+  .back-btn {
+    background: none;
+    border: none;
+    color: var(--accent-deep);
+    font-size: 1.35rem;
+    line-height: 1;
+    padding: 6px 10px;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .back-btn:hover { background: rgba(140, 122, 230, 0.14); }
+  header.topnav .brand { font-weight: 600; color: var(--accent); letter-spacing: 0.02em; }
+  header.topnav nav button {
+    background: none;
+    border: none;
+    color: var(--ink-soft);
+    font-size: 0.9rem;
+    padding: 6px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  header.topnav nav button.active { color: var(--accent); background: var(--accent-soft); }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 18px;
+    padding: 24px 22px;
+    margin-bottom: 16px;
+    box-shadow: 0 8px 24px rgba(140, 122, 230, 0.08);
+  }
+  h1 { font-size: 1.6rem; margin: 0 0 8px; }
+  h2 { font-size: 1.2rem; margin: 0 0 12px; }
+  p { line-height: 1.6; margin: 0 0 12px; color: var(--ink); }
+  .muted { color: var(--ink-soft); font-size: 0.9rem; }
+  .center { text-align: center; }
+
+  button.primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    padding: 14px 26px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    width: 100%;
+    box-shadow: 0 10px 24px rgba(115, 97, 214, 0.35);
+  }
+  button.primary:disabled { opacity: 0.6; cursor: default; }
+  button.secondary {
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid var(--accent-soft);
+    border-radius: 999px;
+    padding: 11px 22px;
+    font-size: 0.95rem;
+    cursor: pointer;
+    width: 100%;
+  }
+
+  input[type="text"], textarea {
+    width: 100%;
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-family: inherit;
+    font-size: 1rem;
+    color: var(--ink);
+    margin-bottom: 14px;
+    resize: vertical;
+  }
+  textarea { min-height: 120px; }
+
+  .consent-list {
+    margin: 0 0 18px;
+    padding-left: 20px;
+    line-height: 1.8;
+    font-size: 0.92rem;
+  }
+  .consent-list li { margin-bottom: 6px; }
+  .consent-list b { color: var(--accent-deep); }
+  .consent-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 18px;
+    font-size: 0.92rem;
+    line-height: 1.5;
+    cursor: pointer;
+  }
+  .consent-check input {
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    accent-color: var(--accent);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .progress-bar {
+    height: 6px;
+    background: var(--card-border);
+    border-radius: 999px;
+    overflow: hidden;
+    margin: 4px 0 20px;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-deep));
+    transition: width 0.25s ease;
+  }
+  .likert-col { display: flex; flex-direction: column; gap: 8px; margin: 20px 0 16px; }
+  .likert-col button {
+    width: 100%;
+    text-align: left;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--card-border);
+    background: #fff;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .likert-col button:hover { border-color: var(--accent); background: #fbfaff; }
+  .likert-col button.selected {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent-deep);
+    font-weight: 600;
+  }
+
+  .badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+  .badge.exist { background: #fbe6d6; color: var(--warn); }
+  .badge.values { background: #dcefe0; color: var(--good); }
+
+  .growth-line {
+    background: linear-gradient(135deg, #f6f2ff, #eefaf3);
+    border-radius: 14px;
+    padding: 16px 18px;
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--ink);
+    margin-top: 12px;
+  }
+
+  .callback-card { border-left: 3px solid var(--accent-soft); padding-left: 14px; }
+  .count-line { font-size: 0.88rem; color: var(--ink-soft); margin-bottom: 14px; }
+
+  .crisis-box {
+    background: #fff3ee;
+    border: 1px solid #f3c9b3;
+    border-radius: 14px;
+    padding: 16px 18px;
+    font-size: 0.92rem;
+    line-height: 1.6;
+    color: #7a4a30;
+    margin-top: 12px;
+  }
+
+  .sparkline-wrap { margin-top: 8px; }
+
+  footer.safety {
+    display: none;
+    width: 100%;
+    max-width: 560px;
+    text-align: center;
+    font-size: 0.74rem;
+    color: var(--ink-soft);
+    padding: 18px 20px 28px;
+    line-height: 1.5;
+  }
+  footer.safety.visible { display: block; }
+
+  .entry-card + .entry-card { margin-top: 12px; }
+  .entry-date { font-size: 0.8rem; color: var(--ink-soft); margin-bottom: 6px; }
+  .entry-q { font-weight: 600; margin-bottom: 6px; }
+  .entry-a { color: var(--ink); white-space: pre-wrap; margin-bottom: 8px; }
+
+  .error-text { color: #c0555a; font-size: 0.85rem; margin: -8px 0 12px; }
+
+  /* 표지 화면 */
+  #view-cover { text-align: center; padding-top: 4vh; }
+  #view-cover .gyeol-wrap { width: 190px; margin: 0 auto 6px; }
+  #view-cover .gyeol-wrap img { width: 100%; height: auto; display: block; }
+  #view-cover .title-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin: 4px 0 6px;
+  }
+  #view-cover .title-row svg { width: 18px; height: 18px; }
+  #view-cover .brand {
+    font-size: 2.6rem;
+    letter-spacing: 0.02em;
+  }
+  #view-cover .tagline {
+    font-size: 1rem;
+    color: var(--ink-purple);
+    margin: 0 0 28px;
+  }
+  #view-cover .intro-card {
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(140, 122, 230, 0.15);
+    border-radius: 20px;
+    padding: 24px 26px;
+    margin-bottom: 30px;
+    line-height: 1.8;
+    font-size: 0.86rem;
+    color: var(--ink-purple);
+    box-shadow: 0 14px 34px rgba(140, 122, 230, 0.12);
+  }
+  #view-cover .intro-card b { color: var(--accent-deep); }
+  #view-cover .cta-wrap { position: relative; display: inline-block; }
+  #view-cover .cta-wrap svg.doodle {
+    position: absolute;
+    top: -14px;
+    right: -20px;
+    width: 22px;
+    height: 22px;
+  }
+  #view-cover button.cta {
+    background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    padding: 15px 38px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 10px 24px rgba(115, 97, 214, 0.35);
+  }
+</style>
+</head>
+<body>
+
+<header class="topnav" id="topnav">
+  <button type="button" class="back-btn is-hidden" id="btn-back" aria-label="이전 화면으로">←</button>
+  <div class="brand is-hidden" id="topbar-brand">마음결</div>
+  <nav class="is-hidden" id="topbar-nav">
+    <button id="nav-home" data-target="home">오늘</button>
+    <button id="nav-timeline" data-target="timeline">기록</button>
+  </nav>
+</header>
+
+<div class="wrap">
+
+  <!-- 표지 -->
+  <section class="view" id="view-cover">
+    <div class="gyeol-wrap">
+      <img src="assets/gyeol-character.png" alt="결이" />
+    </div>
+
+    <div class="title-row">
+      <svg viewBox="0 0 20 20"><path d="M10,0 l2,8 8,2 -8,2 -2,8 -2,-8 -8,-2 8,-2 Z" fill="#8c7ae6"/></svg>
+      <span class="brand">마음결</span>
+      <svg viewBox="0 0 20 20"><path d="M10,0 l2,8 8,2 -8,2 -2,8 -2,-8 -8,-2 8,-2 Z" fill="#8c7ae6"/></svg>
+    </div>
+    <p class="tagline">하루 한 질문으로, 나라는 사람의 결을 함께 만들어가요</p>
+
+    <div class="intro-card">
+      "결이"가 매일 짧은 질문 하나를 건네요.<br/>
+      떠오르는 대로 적으면, 결이가 짧은 한마디로 응답해줘요.<br/>
+      그렇게 쌓인 기록이 <b>나만의 결</b>이 돼요.
+    </div>
+
+    <div class="cta-wrap">
+      <svg class="doodle" viewBox="0 0 24 24" fill="none" stroke="#8c7ae6" stroke-width="2.2" stroke-linecap="round">
+        <path d="M4,18 C9,14 9,8 5,5" />
+        <path d="M5,5 L5,10 M5,5 L10,6" />
+      </svg>
+      <button class="cta" id="btn-start">시작하기 →</button>
+    </div>
+  </section>
+
+  <!-- 온보딩 -->
+  <section class="view" id="view-onboarding">
+    <div class="card">
+      <h2>어떻게 불러드리면 좋을까요?</h2>
+      <p class="muted">질문을 건넬 때 이름을 부를게요. 별명이어도 괜찮아요.<br/>같은 이름을 쓰는 분과 기록이 섞이지 않도록 생년월일도 함께 받아요.</p>
+      <input type="text" id="input-name" placeholder="예: 홍길동" maxlength="20" />
+      <input type="text" id="input-birth" placeholder="생년월일 8자리 (예: 20000101)" maxlength="8" inputmode="numeric" />
+      <div id="onboarding-error" class="error-text" style="display:none;"></div>
+      <button class="primary" id="btn-onboarding-next">다음</button>
+    </div>
+  </section>
+
+  <!-- 자가진단 안내 · 동의 (처음 오신 분만) -->
+  <section class="view" id="view-consent">
+    <div class="card">
+      <h2>시작하기 전에</h2>
+      <p class="muted">처음 오셨네요. 먼저 간단한 자가진단을 진행할게요.</p>
+      <ul class="consent-list">
+        <li>자기개념 명확성에 관한 <b>12개 문항</b>에 답하게 돼요. 2분 정도 걸려요.</li>
+        <li><b>정답은 없어요.</b> 지금 느껴지는 대로 고르시면 돼요.</li>
+        <li>답변과 결과는 <b>이 브라우저에만</b> 저장되고, 외부로 전송되지 않아요.</li>
+      </ul>
+      <label class="consent-check">
+        <input type="checkbox" id="consent-agree" />
+        <span>위 내용을 이해했고, 자가진단 진행에 동의해요.</span>
+      </label>
+      <button class="primary" id="btn-consent-next" disabled>다음</button>
+    </div>
+  </section>
+
+  <!-- 자가진단 (초기 / 재측정 공용) -->
+  <section class="view" id="view-assessment">
+    <div class="card">
+      <p class="muted" id="assessment-progress"></p>
+      <div class="progress-bar"><div class="progress-fill" id="assessment-progress-fill"></div></div>
+      <h2 id="assessment-question"></h2>
+      <div class="likert-col" id="assessment-options"></div>
+      <button class="primary" id="btn-assessment-next" disabled>다음</button>
+    </div>
+  </section>
+
+  <!-- 결과 -->
+  <section class="view" id="view-result">
+    <div class="card center">
+      <span class="badge" id="result-badge">결과</span>
+      <h2 id="result-title"></h2>
+      <p id="result-desc" class="muted"></p>
+      <button class="primary" id="btn-result-continue" style="margin-top:8px;">계속하기</button>
+    </div>
+  </section>
+
+  <!-- 홈 (오늘의 질문) -->
+  <section class="view" id="view-home">
+    <div id="home-banner"></div>
+    <div class="card" id="home-card"></div>
+    <div id="callback-card"></div>
+  </section>
+
+  <!-- 기록 타임라인 -->
+  <section class="view" id="view-timeline">
+    <div class="card">
+      <h2>기록</h2>
+      <p class="count-line" id="timeline-count"></p>
+      <div class="sparkline-wrap" id="sparkline"></div>
+    </div>
+    <div id="entries-list"></div>
+  </section>
+
+</div>
+
+<footer class="safety" id="safety-footer">
+  이 서비스는 전문적인 심리 상담이나 치료를 대체하지 않습니다.<br/>
+  혼자 감당하기 힘든 순간에는 자살예방상담전화 1393, 정신건강 위기상담전화 1577-0199로 언제든 연락하실 수 있어요.
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  // 이름 + 생년월일이 사용자 구분 기준. 기록은 사용자별로 따로 저장된다.
+  var currentName = "";   // 화면에 부를 이름
+  var currentUserId = ""; // 저장소 키에 쓰는 식별자 (이름|생년월일)
+
+  var EPOCH = new Date(2024, 0, 1);
+
+  var CYCLE = ["self", "values", "self", "values", "exist"];
+
+  var QUESTION_BANKS = {
+    self: [
+      "{name}님, 요즘 나를 나답게 만든다고 느끼는 습관이 있다면 뭘까요?",
+      "{name}님이 스스로를 처음 만난다면, 가장 먼저 뭘 알아챌 것 같아요?",
+      "{name}님, 상황이 달라져도 변하지 않는 나만의 모습이 있다면 어떤 걸까요?",
+      "{name}님은 최근에 '나답다'고 느낀 순간이 있었나요? 그때 뭘 하고 있었어요?",
+      "{name}님, 다른 사람들이 아는 나와 스스로 아는 나 사이에 차이가 있다면 뭘까요?",
+      "{name}님이 오늘 하루를 세 단어로 설명한다면, 어떤 단어를 고를 것 같아요?",
+      "{name}님, 화가 났을 때 나오는 모습도 결국 나일까요, 낯선 모습일까요?",
+      "{name}님은 스스로에 대해 확신하는 것과 아직 잘 모르겠는 것, 하나씩 떠올려볼 수 있을까요?",
+      "{name}님, 예전의 나와 지금의 나 사이에 변하지 않은 게 있다면요?",
+      "{name}님이 좋아하는 것과 싫어하는 것 중에, 이유를 설명하기 어려운 게 있나요?",
+      "{name}님, 혼자 있을 때의 나와 사람들과 있을 때의 나는 얼마나 비슷한가요?",
+      "{name}님은 스스로를 한 문장으로 소개한다면 어떻게 말할 것 같아요?"
+    ],
+    values: [
+      "{name}님, 오늘 하루 중 스스로가 중요하게 여기는 방식대로 행동한 순간이 있었나요?",
+      "{name}님에게 '잘 산다'는 건 어떤 모습에 가까울까요?",
+      "{name}님이 시간과 에너지를 가장 아깝지 않게 쓰는 곳은 어디인가요?",
+      "{name}님, 만약 아무도 평가하지 않는다면 지금과 다르게 하고 싶은 게 있을까요?",
+      "{name}님에게 관계에서 가장 중요한 한 가지를 꼽는다면요?",
+      "{name}님, 최근에 스스로가 자랑스러웠던 선택이 있었나요?",
+      "{name}님이 존경하는 사람에게서 닮고 싶은 부분은 뭔가요?",
+      "{name}님, 지금 하는 일 중 '진짜 중요해서' 하는 것과 '해야 할 것 같아서' 하는 것을 구분해볼 수 있을까요?",
+      "{name}님에게 성장이란 어떤 모습으로 나타날까요?",
+      "{name}님, 스스로에게 조금 더 정직해진다면 지금 뭐라고 말하고 싶어요?",
+      "{name}님이 힘들 때도 놓고 싶지 않은 게 있다면 뭘까요?",
+      "{name}님, 1년 후 스스로에게 어떤 모습이길 바라나요?"
+    ],
+    exist: [
+      "{name}님, 오늘 하루가 의미 있었다고 느끼려면 뭐가 있어야 할까요?",
+      "{name}님에게 '진짜 나답게 살고 있다'는 느낌은 언제 찾아오나요?",
+      "{name}님, 스스로 만든 기준과 남이 세운 기준 중 지금 더 따르고 있는 건 뭘까요?",
+      "{name}님에게 삶의 의미는 거창한 곳이 아니라 어떤 작은 순간에 있을까요?",
+      "{name}님, 아무것도 증명하지 않아도 될 때 진짜 하고 싶은 건 뭘까요?",
+      "{name}님이 살아온 이야기 중 스스로 가장 다시 들려주고 싶은 장면은요?",
+      "{name}님에게 '자유롭다'는 감각은 어떤 순간에 느껴지나요?",
+      "{name}님, 지금 이 순간 스스로에게 솔직해진다면 뭘 인정하게 될까요?",
+      "{name}님이 세상에 남기고 싶은 게 거창하지 않아도 괜찮다면, 뭘까요?",
+      "{name}님에게 '나답게 존재한다'는 건 무엇을 뜻할까요?",
+      "{name}님, 오늘의 나를 먼 훗날의 내가 돌아본다면 뭐라고 말해줄까요?",
+      "{name}님이 두려움 없이 선택할 수 있다면, 지금과 뭐가 달라질까요?"
+    ]
+  };
+
+  var CATEGORY_LABEL = { self: "자기개념", values: "가치관", exist: "삶의 의미" };
+  var CATEGORY_CLASS = { self: "", values: "values", exist: "exist" };
+
+  // Campbell et al.(1996) Self-Concept Clarity Scale, 김대익(1998) 번안
+  var SCCS_ITEMS = [
+    { text: "내 자신에 대한 나의 생각들이 불일치할 때가 있다.", reverse: true },
+    { text: "내 자신에 대한 생각이 날마다 변한다.", reverse: true },
+    { text: "내가 누구인가를 생각하는 데에 많은 시간을 보낸다.", reverse: true },
+    { text: "나는 겉으로 드러난 모습과는 다른 것 같다.", reverse: true },
+    { text: "과거에 내가 어떤 사람이었는지 잘 모르겠다.", reverse: true },
+    { text: "내 성격의 모순적인 면 때문에 갈등을 경험하는 일이 거의 없다.", reverse: false },
+    { text: "때때로 내 자신보다 다른 사람에 대해 더 잘 안다고 생각한다.", reverse: true },
+    { text: "내 자신에 대한 나의 생각이 매우 자주 바뀌는 것 같다.", reverse: true },
+    { text: "내 성격에 대한 나의 설명은 날마다 달라진다.", reverse: true },
+    { text: "내가 실제로 누구인지를 다른 사람에게 설명할 수 없다.", reverse: true },
+    { text: "나는 내가 누구이며 어떤 사람인가에 대해 잘 알고 있다.", reverse: false },
+    { text: "내가 원하는 것을 잘 모르기 때문에 어떤 결정을 내리기 어려울 때가 있다.", reverse: true }
+  ];
+
+  var LEVEL_INFO = {
+    low: { label: "흐릿하게 느껴지는 시기", desc: "지금은 나에 대한 그림이 조금 흐릿하게 느껴지는 시기인 것 같아요. 원래 그런 시기가 있어요. 여기서 천천히 결을 만들어가면 돼요." },
+    mid: { label: "조금씩 선명해지는 시기", desc: "나에 대한 감각이 조금씩 선명해지고 있는 시기예요. 꾸준히 들여다보면 더 또렷해질 거예요." },
+    high: { label: "비교적 또렷한 시기", desc: "지금은 나에 대해 비교적 또렷한 감각을 갖고 있는 시기예요. 이 감각을 계속 기록해두면 나중에 큰 자산이 될 거예요." }
+  };
+
+  var EMOTION_BANKS = {
+    hard: [
+      "{name}님, '{excerpt}'라고 적은 마음이 지금은 무겁게 느껴져도, 결국 {name}님을 더 단단하게 만드는 결이 될 거예요.",
+      "{name}님이 오늘 힘든 마음을 그대로 적어준 것만으로도 큰 용기예요.",
+      "{name}님, 이런 날도 있다는 걸 오늘 이렇게 남겨둔 게 나중엔 큰 힘이 될 거예요.",
+      "{name}님, 지금 느끼는 무게가 영원하지 않다는 걸 오늘의 기록이 나중에 알려줄 거예요."
+    ],
+    good: [
+      "{name}님, '{excerpt}' — 그 순간을 알아챈 감각이 참 소중해요.",
+      "{name}님이 오늘 느낀 좋은 감정을 이렇게 붙잡아둔 것 자체가 {name}님다운 거예요.",
+      "{name}님, 오늘 같은 순간들이 쌓여서 {name}님만의 결이 돼요.",
+      "{name}님, 스스로에게 좋은 하루를 알아채준 것도 하나의 성장이에요."
+    ],
+    confused: [
+      "{name}님, '{excerpt}' — 아직 답을 몰라도 괜찮아요. 질문을 안고 있는 것 자체가 결을 만드는 과정이에요.",
+      "{name}님, 헷갈리는 마음을 솔직하게 적어준 것, 그게 진짜 {name}님이에요.",
+      "{name}님, 명확하지 않아도 오늘 이렇게 들여다본 것만으로 충분해요.",
+      "{name}님, 지금의 혼란도 나중엔 하나의 이정표로 남을 거예요."
+    ],
+    neutral: [
+      "{name}님, 오늘 이렇게 스스로를 들여다본 것만으로도 충분히 의미 있는 하루예요.",
+      "{name}님이 남긴 오늘의 몇 줄이, 나중의 {name}님에게는 꽤 소중한 단서가 될 거예요.",
+      "{name}님, 오늘도 자신에게 시간을 내어준 것을 알아주고 싶어요.",
+      "{name}님, 지금 이 순간의 생각도 결국 {name}님을 이루는 한 조각이에요."
+    ]
+  };
+
+  var HARD_KEYWORDS = ["힘들", "지치", "지쳤", "불안", "속상", "답답", "두렵", "무섭", "외롭", "슬프", "우울", "버겁", "막막"];
+  var GOOD_KEYWORDS = ["기쁘", "뿌듯", "설레", "행복", "좋았", "편안", "안심", "감사", "고마웠"];
+  var CONFUSED_KEYWORDS = ["모르겠", "헷갈리", "복잡", "애매", "혼란", "갈팡질팡"];
+  var NEGATION_MARKERS = ["안", "못", "않"];
+
+  function isNegated(text, idx) {
+    var pre = text.slice(Math.max(0, idx - 3), idx);
+    return NEGATION_MARKERS.some(function (n) { return pre.indexOf(n) !== -1; });
+  }
+
+  function matchesBucket(text, keywords) {
+    for (var i = 0; i < keywords.length; i++) {
+      var idx = text.indexOf(keywords[i]);
+      if (idx !== -1 && !isNegated(text, idx)) return true;
+    }
+    return false;
+  }
+
+  function detectEmotion(text) {
+    if (matchesBucket(text, GOOD_KEYWORDS)) return "good";
+    if (matchesBucket(text, HARD_KEYWORDS)) return "hard";
+    if (matchesBucket(text, CONFUSED_KEYWORDS)) return "confused";
+    return "neutral";
+  }
+
+  function extractExcerpt(text) {
+    var firstSentence = text.split(/[.!?\n]/)[0].trim();
+    var base = firstSentence || text.trim();
+    return base.length > 42 ? base.slice(0, 42) + "…" : base;
+  }
+
+  function generateGrowthLine(name, answer) {
+    var displayName = name || "당신";
+    var bank = EMOTION_BANKS[detectEmotion(answer)];
+    var template = bank[Math.floor(Math.random() * bank.length)];
+    var excerpt = extractExcerpt(answer);
+    return template.split("{name}").join(displayName).split("{excerpt}").join(excerpt);
+  }
+
+  var CRISIS_KEYWORDS = [
+    "자살", "죽고싶", "죽고 싶", "자해", "살기싫", "살기 싫",
+    "사라지고싶", "사라지고 싶", "죽어버리고싶", "죽어버리고 싶", "견딜수없어", "견딜 수 없어"
+  ];
+
+  // ---------- storage helpers ----------
+  function loadJSON(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (e) {
+      return fallback;
+    }
+  }
+  function saveJSON(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+  }
+  function userKey(kind) { return "nauigyeol_" + kind + "::" + currentUserId; }
+  function getEntries() { return loadJSON(userKey("entries"), []); }
+  function saveEntries(e) { saveJSON(userKey("entries"), e); }
+  function getSccsHistory() { return loadJSON(userKey("sccs"), []); }
+  function saveSccsHistory(h) { saveJSON(userKey("sccs"), h); }
+
+  // ---------- date helpers ----------
+  function pad2(n) { return n < 10 ? "0" + n : "" + n; }
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  }
+  function dateFromStr(s) {
+    var parts = s.split("-").map(Number);
+    return new Date(parts[0], parts[1] - 1, parts[2]);
+  }
+  function daysBetween(aStr, bStr) {
+    var a = dateFromStr(aStr), b = dateFromStr(bStr);
+    return Math.round((b - a) / 86400000);
+  }
+  function dayIndexFromToday(dateStr) {
+    var epochStr = EPOCH.getFullYear() + "-" + pad2(EPOCH.getMonth() + 1) + "-" + pad2(EPOCH.getDate());
+    return daysBetween(epochStr, dateStr);
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  // ---------- question rotation ----------
+  function getTodaysQuestion(dateStr, name) {
+    var dayIndex = dayIndexFromToday(dateStr);
+    var category = CYCLE[((dayIndex % CYCLE.length) + CYCLE.length) % CYCLE.length];
+    var count = 0;
+    for (var d = 0; d <= dayIndex; d++) {
+      if (CYCLE[d % CYCLE.length] === category) count++;
+    }
+    var bank = QUESTION_BANKS[category];
+    var idx = (count - 1) % bank.length;
+    var displayName = name || "당신";
+    return {
+      category: category,
+      id: category + "-" + idx,
+      text: bank[idx].split("{name}").join(displayName)
+    };
+  }
+
+  // ---------- view switching ----------
+  function showView(id) {
+    document.querySelectorAll(".view").forEach(function (v) { v.classList.remove("active"); });
+    document.getElementById("view-" + id).classList.add("active");
+    // 되돌아가기 버튼: 표지·결과·오늘 화면 외에는 노출
+    var canGoBack = (id === "onboarding" || id === "consent" || id === "assessment" || id === "timeline");
+    document.getElementById("btn-back").classList.toggle("is-hidden", !canGoBack);
+
+    // 브랜드·탭은 로그인 후 화면에서만
+    var showNav = (id === "home" || id === "timeline");
+    document.getElementById("topbar-brand").classList.toggle("is-hidden", !showNav);
+    document.getElementById("topbar-nav").classList.toggle("is-hidden", !showNav);
+    if (showNav) {
+      document.querySelectorAll("header.topnav nav button").forEach(function (b) {
+        b.classList.toggle("active", b.dataset.target === id);
+      });
+    }
+    // 안전 안내는 저널을 쓰는 화면에서만 노출
+    document.getElementById("safety-footer").classList.toggle("visible", id === "home");
+    if (id === "home") renderHome();
+    if (id === "timeline") renderTimeline();
+  }
+
+  // ---------- assessment ----------
+  var LIKERT_LABELS = ["전혀 그렇지 않다", "그렇지 않다", "보통이다", "그렇다", "매우 그렇다"];
+  var assessmentMode = "baseline";
+  var assessmentAnswers = [];
+  var assessmentIndex = 0;
+
+  function openAssessment(mode) {
+    assessmentMode = mode;
+    assessmentAnswers = [];
+    assessmentIndex = 0;
+    renderAssessmentStep();
+    showView("assessment");
+  }
+
+  function renderAssessmentStep() {
+    var total = SCCS_ITEMS.length;
+
+    document.getElementById("assessment-progress").textContent =
+      (assessmentIndex + 1) + " / " + total;
+    document.getElementById("assessment-progress-fill").style.width =
+      Math.round(((assessmentIndex + 1) / total) * 100) + "%";
+    document.getElementById("assessment-question").textContent = SCCS_ITEMS[assessmentIndex].text;
+
+    var box = document.getElementById("assessment-options");
+    box.innerHTML = "";
+    LIKERT_LABELS.forEach(function (text, i) {
+      var val = i + 1;
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = text;
+      if (assessmentAnswers[assessmentIndex] === val) btn.classList.add("selected");
+      btn.addEventListener("click", function () { selectAnswer(val); });
+      box.appendChild(btn);
+    });
+
+    var nextBtn = document.getElementById("btn-assessment-next");
+    nextBtn.textContent = assessmentIndex === total - 1 ? "완료" : "다음";
+    nextBtn.disabled = !assessmentAnswers[assessmentIndex];
+  }
+
+  function selectAnswer(val) {
+    assessmentAnswers[assessmentIndex] = val;
+    renderAssessmentStep();
+  }
+
+  function finishAssessment() {
+    var sum = 0;
+    for (var i = 0; i < SCCS_ITEMS.length; i++) {
+      sum += SCCS_ITEMS[i].reverse ? (6 - assessmentAnswers[i]) : assessmentAnswers[i];
+    }
+
+    var normalized = Math.round(((sum - 12) / 48) * 100);
+    var level = normalized < 40 ? "low" : (normalized <= 70 ? "mid" : "high");
+
+    var history = getSccsHistory();
+    history.push({ date: todayStr(), normalized: normalized, level: level });
+    saveSccsHistory(history);
+
+    var info = LEVEL_INFO[level];
+    var badge = document.getElementById("result-badge");
+    badge.textContent = "재측정 결과";
+    badge.classList.toggle("is-hidden", assessmentMode === "baseline");
+    document.getElementById("result-title").textContent = info.label;
+    document.getElementById("result-desc").textContent = info.desc;
+    document.getElementById("btn-result-continue").textContent = assessmentMode === "baseline" ? "시작하기" : "확인";
+    showView("result");
+  }
+
+  // ---------- home ----------
+  function renderHome() {
+    var entries = getEntries();
+    var history = getSccsHistory();
+    var today = todayStr();
+    var todaysEntry = entries.filter(function (e) { return e.date === today; })[0];
+
+    // banner: retake due + welcome back
+    var banner = document.getElementById("home-banner");
+    banner.innerHTML = "";
+    if (history.length > 0) {
+      var last = history[history.length - 1];
+      var gap = daysBetween(last.date, today);
+      if (gap >= 30) {
+        var b = document.createElement("div");
+        b.className = "card";
+        b.innerHTML = '<p style="margin-bottom:10px;">한동안 자가진단을 안 하셨네요. 지금 나는 어떤지 다시 한 번 확인해볼까요?</p>';
+        var btn = document.createElement("button");
+        btn.className = "secondary";
+        btn.textContent = "재측정하기";
+        btn.addEventListener("click", function () { openAssessment("retake"); });
+        b.appendChild(btn);
+        banner.appendChild(b);
+      }
+    }
+    if (!todaysEntry) {
+      var prevEntries = entries.filter(function (e) { return e.date !== today; });
+      if (prevEntries.length > 0) {
+        var lastDate = prevEntries.map(function (e) { return e.date; }).sort().pop();
+        var entryGap = daysBetween(lastDate, today);
+        if (entryGap > 1) {
+          var wb = document.createElement("p");
+          wb.className = "muted center";
+          wb.style.marginBottom = "14px";
+          wb.textContent = "다시 오신 걸 환영해요. 오늘부터 다시 시작하면 돼요.";
+          banner.appendChild(wb);
+        }
+      }
+    }
+
+    var card = document.getElementById("home-card");
+    var displayName = currentName;
+
+    if (todaysEntry) {
+      var catLabel = CATEGORY_LABEL[todaysEntry.category] || "";
+      var catClass = CATEGORY_CLASS[todaysEntry.category] || "";
+      var bodyHtml = '<span class="badge ' + catClass + '">' + catLabel + '</span>' +
+        '<h2>오늘의 기록을 남겼어요</h2>' +
+        '<p class="entry-q">' + escapeHtml(todaysEntry.questionText) + '</p>' +
+        '<p class="entry-a">' + escapeHtml(todaysEntry.answer) + '</p>';
+      if (todaysEntry.flagged) {
+        bodyHtml += '<div class="crisis-box">지금 많이 힘드셨을 것 같아요. 여기 기록도 소중하지만, 지금은 곁에 있는 사람이나 전문가와 이야기 나누는 게 더 도움이 될 수 있어요. 자살예방상담전화 1393, 정신건강 위기상담전화 1577-0199로 언제든 연락하실 수 있어요.</div>';
+      } else if (todaysEntry.growthLine) {
+        bodyHtml += '<div class="growth-line">' + escapeHtml(todaysEntry.growthLine) + '</div>';
+      }
+      bodyHtml += '<p class="muted" style="margin-top:14px;">내일 새로운 질문이 찾아와요.</p>';
+      card.innerHTML = bodyHtml;
+    } else {
+      var q = getTodaysQuestion(today, displayName);
+      var catLabel2 = CATEGORY_LABEL[q.category] || "";
+      var catClass2 = CATEGORY_CLASS[q.category] || "";
+      card.innerHTML =
+        '<span class="badge ' + catClass2 + '">' + catLabel2 + '</span>' +
+        '<h2>' + escapeHtml(q.text) + '</h2>' +
+        '<textarea id="journal-input" placeholder="떠오르는 대로 적어보세요."></textarea>' +
+        '<div id="journal-error" class="error-text" style="display:none;">조금 더 적어주셔도 괜찮아요.</div>' +
+        '<button class="primary" id="btn-journal-submit">기록하기</button>';
+
+      document.getElementById("btn-journal-submit").addEventListener("click", function () {
+        submitJournal(q);
+      });
+    }
+
+    document.getElementById("callback-card").innerHTML = "";
+    var callbackEntry = findCallbackEntry(entries, today);
+    if (callbackEntry) {
+      var cc = document.createElement("div");
+      cc.className = "card callback-card";
+      var excerpt = callbackEntry.answer.length > 90 ? callbackEntry.answer.slice(0, 90) + "…" : callbackEntry.answer;
+      cc.innerHTML = '<p class="muted" style="margin-bottom:6px;">' + escapeHtml(callbackEntry.date) + ', 이렇게 썼어요</p>' +
+        '<p style="margin:0;">' + escapeHtml(excerpt) + '</p>';
+      document.getElementById("callback-card").appendChild(cc);
+    }
+
+    var countLine = document.createElement("p");
+    countLine.className = "count-line center";
+    countLine.textContent = "지금까지 총 " + entries.length + "개의 기록을 함께 만들었어요";
+    document.getElementById("callback-card").appendChild(countLine);
+  }
+
+  function findCallbackEntry(entries, today) {
+    var best = null, bestDiff = Infinity;
+    entries.forEach(function (e) {
+      if (e.date === today) return;
+      var diff = daysBetween(e.date, today);
+      if (diff >= 28 && diff <= 32) {
+        var distFrom30 = Math.abs(diff - 30);
+        if (distFrom30 < bestDiff) { bestDiff = distFrom30; best = e; }
+      }
+    });
+    return best;
+  }
+
+  function submitJournal(question) {
+    var textarea = document.getElementById("journal-input");
+    var answer = textarea.value.trim();
+    if (answer.length < 2) {
+      document.getElementById("journal-error").style.display = "block";
+      return;
+    }
+    document.getElementById("journal-error").style.display = "none";
+
+    var name = currentName;
+    var flagged = CRISIS_KEYWORDS.some(function (k) { return answer.indexOf(k) !== -1; });
+
+    var entries = getEntries();
+    entries.push({
+      date: todayStr(),
+      category: question.category,
+      questionId: question.id,
+      questionText: question.text,
+      answer: answer,
+      growthLine: flagged ? null : generateGrowthLine(name, answer),
+      flagged: flagged,
+      createdAt: Date.now()
+    });
+    saveEntries(entries);
+    renderHome();
+  }
+
+  // ---------- timeline ----------
+  function renderTimeline() {
+    var entries = getEntries().slice().sort(function (a, b) { return b.date < a.date ? -1 : 1; });
+    var history = getSccsHistory();
+
+    document.getElementById("timeline-count").textContent = "지금까지 총 " + entries.length + "개의 기록을 남겼어요";
+    document.getElementById("sparkline").innerHTML = buildSparkline(history);
+
+    var list = document.getElementById("entries-list");
+    if (entries.length === 0) {
+      list.innerHTML = '<p class="muted center">아직 기록이 없어요. 오늘의 질문부터 시작해볼까요?</p>';
+      return;
+    }
+    list.innerHTML = entries.map(function (e) {
+      var catLabel = CATEGORY_LABEL[e.category] || "";
+      var catClass = CATEGORY_CLASS[e.category] || "";
+      var body = '<div class="card entry-card">' +
+        '<div class="entry-date">' + escapeHtml(e.date) + ' · <span class="badge ' + catClass + '" style="margin:0;">' + catLabel + '</span></div>' +
+        '<div class="entry-q">' + escapeHtml(e.questionText) + '</div>' +
+        '<div class="entry-a">' + escapeHtml(e.answer) + '</div>';
+      if (e.flagged) {
+        body += '<div class="crisis-box">이 기록에는 힘든 마음이 담겨 있었어요. 필요하다면 1393(자살예방상담전화)으로 연락해보세요.</div>';
+      } else if (e.growthLine) {
+        body += '<div class="growth-line">' + escapeHtml(e.growthLine) + '</div>';
+      }
+      body += '</div>';
+      return body;
+    }).join("");
+  }
+
+  function buildSparkline(history) {
+    if (history.length < 2) {
+      return '<p class="muted">재측정을 하면 변화 그래프가 나타나요.</p>';
+    }
+    var w = 300, h = 100, pad = 10;
+    var points = history.map(function (pt, i) {
+      var x = pad + (i * (w - pad * 2)) / (history.length - 1);
+      var y = h - pad - (pt.normalized / 100) * (h - pad * 2);
+      return x.toFixed(1) + "," + y.toFixed(1);
+    });
+    var circles = history.map(function (pt, i) {
+      var parts = points[i].split(",");
+      return '<circle cx="' + parts[0] + '" cy="' + parts[1] + '" r="3" fill="#8c7ae6" />';
+    }).join("");
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" width="100%" height="100" preserveAspectRatio="none">' +
+      '<polyline points="' + points.join(" ") + '" fill="none" stroke="#8c7ae6" stroke-width="2" />' +
+      circles +
+      '</svg>';
+  }
+
+  // ---------- init ----------
+  document.getElementById("btn-start").addEventListener("click", function () {
+    showView("onboarding");
+  });
+
+  function isValidBirth(v) {
+    if (!/^\d{8}$/.test(v)) return false;
+    var y = Number(v.slice(0, 4)), m = Number(v.slice(4, 6)), d = Number(v.slice(6, 8));
+    return y >= 1900 && y <= new Date().getFullYear() && m >= 1 && m <= 12 && d >= 1 && d <= 31;
+  }
+
+  document.getElementById("btn-onboarding-next").addEventListener("click", function () {
+    var name = document.getElementById("input-name").value.trim();
+    var birth = document.getElementById("input-birth").value.trim();
+    var errorEl = document.getElementById("onboarding-error");
+
+    if (!name) {
+      errorEl.textContent = "이름을 입력해주세요.";
+      errorEl.style.display = "block";
+      return;
+    }
+    if (!isValidBirth(birth)) {
+      errorEl.textContent = "생년월일을 8자리 숫자로 입력해주세요. (예: 20000101)";
+      errorEl.style.display = "block";
+      return;
+    }
+    errorEl.style.display = "none";
+
+    currentName = name;
+    currentUserId = name + "|" + birth;
+
+    // 같은 이름+생년월일로 남긴 기록이 있으면 이어서, 처음이면 안내·동의 화면부터
+    if (getSccsHistory().length > 0) {
+      showView("home");
+    } else {
+      document.getElementById("consent-agree").checked = false;
+      document.getElementById("btn-consent-next").disabled = true;
+      showView("consent");
+    }
+  });
+
+  document.getElementById("consent-agree").addEventListener("change", function () {
+    document.getElementById("btn-consent-next").disabled = !this.checked;
+  });
+
+  document.getElementById("btn-consent-next").addEventListener("click", function () {
+    openAssessment("baseline");
+  });
+
+  document.getElementById("btn-assessment-next").addEventListener("click", function () {
+    if (!assessmentAnswers[assessmentIndex]) return;
+    if (assessmentIndex < SCCS_ITEMS.length - 1) {
+      assessmentIndex++;
+      renderAssessmentStep();
+    } else {
+      finishAssessment();
+    }
+  });
+
+  document.getElementById("btn-back").addEventListener("click", function () {
+    var current = document.querySelector(".view.active").id.replace("view-", "");
+    if (current === "assessment") {
+      if (assessmentIndex > 0) {
+        assessmentIndex--;
+        renderAssessmentStep();
+      } else if (assessmentMode === "baseline") {
+        showView("consent");
+      } else {
+        showView("home");
+      }
+    } else if (current === "consent") {
+      showView("onboarding");
+    } else if (current === "onboarding") {
+      showView("cover");
+    } else if (current === "timeline") {
+      showView("home");
+    }
+  });
+
+  document.getElementById("btn-result-continue").addEventListener("click", function () {
+    showView("home");
+  });
+
+  document.querySelectorAll("header.topnav nav button").forEach(function (btn) {
+    btn.addEventListener("click", function () { showView(btn.dataset.target); });
+  });
+
+  function init() {
+    showView("cover");
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
