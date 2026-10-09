@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
   :root {
     --primary: #6b5bd2;
@@ -393,6 +394,143 @@
   }
   .ct-answer:focus { outline: none; border-color: var(--primary); }
   .ct-save { margin-top: 8px; }
+
+  /* ── 밸런스 게임 ── */
+  .bg-lead { font-size: 15px; line-height: 1.8; color: var(--ink-mid); margin: 0 0 16px; }
+  .bg-rules { margin: 0 0 18px; padding-left: 20px; font-size: 13.5px; line-height: 1.9; color: var(--ink-soft); }
+  .bg-prev { font-size: 13px; color: var(--primary); margin: 0 0 18px; }
+  .bg-top { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; color: var(--ink-soft); margin-bottom: 9px; }
+  .bg-warm { background: var(--bg-soft); border-radius: 999px; padding: 3px 10px; font-size: 11.5px; }
+  .bg-track { height: 4px; background: var(--line); border-radius: 999px; overflow: hidden; margin-bottom: 30px; }
+  .bg-track i { display: block; height: 100%; background: var(--primary); border-radius: 999px; transition: width .2s; }
+  .bg-pair { display: flex; align-items: stretch; gap: 12px; }
+  .bg-opt {
+    flex: 1; background: #fff; border: 1.5px solid var(--line); border-radius: 14px;
+    padding: 34px 18px; font: inherit; font-size: 16px; font-weight: 600; line-height: 1.55;
+    color: var(--ink); cursor: pointer; transition: .15s; word-break: keep-all;
+  }
+  .bg-opt:hover { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-deep); transform: translateY(-2px); }
+  .bg-vs { align-self: center; font-size: 12.5px; color: var(--ink-soft); flex: 0 0 auto; }
+  .bg-skipall {
+    display: block; width: 100%; margin-top: 14px; background: none; border: 0;
+    font: inherit; font-size: 13.5px; color: var(--ink-soft); cursor: pointer; padding: 10px;
+  }
+  .bg-skipall:hover { color: var(--primary); }
+  .bg-chose { font-size: 17px; font-weight: 700; color: var(--primary-deep); margin: 0 0 22px; line-height: 1.5; word-break: keep-all; }
+  .bg-chose .vs { color: var(--ink-soft); font-weight: 400; font-size: 14px; margin: 0 4px; }
+  .bg-why-q { font-size: 14.5px; color: var(--ink-mid); margin: 0 0 14px; }
+  #bg-why, #bg-utext {
+    width: 100%; box-sizing: border-box;
+    border: 1.5px solid var(--line); border-radius: 14px;
+    padding: 20px 22px; background: var(--bg-soft);
+    font: inherit; font-size: 16px; line-height: 1.7; color: var(--ink);
+    resize: none; display: block;
+    transition: border-color .15s, background .15s, box-shadow .15s;
+  }
+  #bg-why::placeholder, #bg-utext::placeholder { color: var(--ink-soft); opacity: .75; }
+  #bg-why:focus, #bg-utext:focus {
+    outline: none; border-color: var(--primary); background: #fff;
+    box-shadow: 0 0 0 4px rgba(107,91,210,.10);
+  }
+  .bg-count { margin: 7px 2px 0; font-size: 12px; color: var(--ink-soft); text-align: right; }
+  .bg-whybtns { display: flex; gap: 10px; margin-top: 12px; }
+  .bg-whybtns button { margin-top: 0; }
+  .bg-line {
+    background: var(--primary-soft); border-radius: 12px; padding: 20px 22px; margin: 18px 0 6px;
+  }
+  .bg-line .lb { font-size: 12px; color: var(--primary); font-weight: 600; }
+  .bg-line p {
+    margin: 9px 0 0; font-size: 17px; font-weight: 700; line-height: 1.65;
+    color: var(--primary-deep); word-break: keep-all;
+  }
+  .bg-line .nt { display: block; margin-top: 9px; font-size: 12.5px; color: var(--ink-soft); }
+
+  .bg-score {
+    display: flex; align-items: baseline; gap: 10px; background: var(--primary-soft);
+    border-radius: 12px; padding: 18px 22px; margin: 16px 0 6px;
+  }
+  .bg-score b { font-size: 28px; color: var(--primary-deep); letter-spacing: -0.02em; }
+  .bg-score span { font-size: 13.5px; color: var(--primary-deep); }
+  .bg-h { font-size: 14px; font-weight: 700; margin: 26px 0 6px; }
+  .bg-sub { font-size: 13px; color: var(--ink-soft); line-height: 1.7; margin: 0 0 12px; }
+  .bg-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .bg-chip { font-size: 13px; background: var(--bg-soft); color: var(--ink-mid); border-radius: 999px; padding: 7px 13px; }
+  .bg-chip.keep { background: var(--primary-soft); color: var(--primary-deep); font-weight: 500; }
+  .bg-chip.keep i { font-style: normal; opacity: .6; margin-left: 6px; font-size: 11.5px; }
+  .bg-chip.open { background: #fff; border: 1px dashed var(--line); color: var(--ink-soft); }
+  .bg-move { display: flex; align-items: center; gap: 9px; font-size: 13.5px; margin-bottom: 7px; }
+  .bg-move .was { color: var(--ink-soft); text-decoration: line-through; }
+  .bg-move .arr { color: var(--ink-soft); }
+  .bg-move .now { color: var(--primary-deep); font-weight: 600; }
+  .bg-reasons { display: flex; flex-direction: column; gap: 9px; }
+  .bg-reason {
+    background: #fff; border: 1.5px solid var(--line); border-radius: 12px;
+    padding: 18px 20px; font: inherit; font-size: 15px; color: var(--ink);
+    cursor: pointer; text-align: left; transition: .15s;
+  }
+  .bg-reason:hover { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-deep); }
+  .bg-open {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13.5px;
+  }
+  .bg-open:last-of-type { border-bottom: 0; }
+  .bg-open .pair { color: var(--ink-mid); }
+  .bg-open .rsn {
+    margin-left: auto; font-size: 12px; color: var(--primary);
+    background: var(--primary-soft); border-radius: 999px; padding: 4px 10px;
+  }
+  .bg-reframe {
+    margin: 14px 0 0; background: var(--primary-soft); border-radius: 10px;
+    padding: 15px 17px; font-size: 13.5px; line-height: 1.75; color: var(--primary-deep);
+  }
+  .bg-why { background: var(--bg-soft); border-radius: 10px; padding: 13px 16px; margin-bottom: 8px; }
+  .bg-why .pick { font-size: 12px; color: var(--primary); font-weight: 600; }
+  .bg-why p { margin: 5px 0 0; font-size: 14px; line-height: 1.7; color: var(--ink-mid); }
+
+  /* ── 기록으로 나를 알기 ── */
+  .dg-guide { background: var(--bg-soft); border-radius: 11px; padding: 20px 22px; margin-bottom: 18px; }
+  .dg-steps { margin: 0 0 14px; padding-left: 20px; font-size: 13.5px; line-height: 1.9; color: var(--ink-mid); }
+  .dg-steps a { color: var(--primary); }
+  .dg-privacy { margin: 0; font-size: 12.5px; line-height: 1.7; color: var(--ink-soft); }
+  .dg-report { margin-bottom: 18px; }
+  #dg-text {
+    width: 100%; border: 1px solid var(--line); border-radius: 10px;
+    padding: 13px 15px; font: inherit; font-size: 13.5px; line-height: 1.7;
+    color: var(--ink); resize: none;
+  }
+  #dg-text:focus { outline: none; border-color: var(--primary); }
+  .dg-h { font-size: 14px; font-weight: 700; margin: 24px 0 12px; }
+  .dg-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .dg-stat {
+    background: var(--primary-soft); border-radius: 10px; padding: 15px 16px; text-align: center;
+  }
+  .dg-stat b { display: block; font-size: 20px; color: var(--primary-deep); letter-spacing: -0.02em; }
+  .dg-stat span { font-size: 11.5px; color: var(--ink-soft); }
+  .dg-row { display: flex; align-items: center; gap: 10px; margin-bottom: 7px; font-size: 13px; }
+  .dg-lb {
+    width: 34%; flex: 0 0 34%; color: var(--ink-mid);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .dg-bar { flex: 1; height: 9px; background: var(--bg-soft); border-radius: 999px; overflow: hidden; }
+  .dg-bar i { display: block; height: 100%; background: var(--primary); border-radius: 999px; }
+  .dg-n { width: 46px; text-align: right; color: var(--ink-soft); font-size: 12px; }
+  .dg-hours { display: flex; align-items: flex-end; gap: 2px; height: 90px; margin-bottom: 10px; }
+  .dg-hr { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
+  .dg-hr i { display: block; background: var(--line); border-radius: 3px 3px 0 0; }
+  .dg-hr.peak i { background: var(--primary); }
+  .dg-hr em { font-size: 9.5px; color: var(--ink-soft); font-style: normal; text-align: center; height: 13px; }
+  .dg-note { font-size: 13px; line-height: 1.75; color: var(--ink-mid); margin: 0; }
+  .dg-note b { color: var(--primary-deep); }
+  .dg-words { display: flex; flex-wrap: wrap; gap: 7px; }
+  .dg-word {
+    font-size: 13px; background: var(--bg-soft); border-radius: 999px;
+    padding: 6px 12px; color: var(--ink-mid);
+  }
+  .dg-word i { font-style: normal; color: var(--primary); margin-left: 5px; font-size: 11.5px; }
+  .dg-caution {
+    margin: 22px 0 0; background: var(--primary-soft); border-radius: 10px;
+    padding: 15px 17px; font-size: 13px; line-height: 1.75; color: var(--primary-deep);
+  }
 
   /* ── 관리자: 참여자 열람 ── */
   .stat-click { cursor: pointer; text-align: left; font: inherit; transition: .15s; }
@@ -952,6 +1090,32 @@
   </div>
 </section>
 
+<!-- ══ 밸런스 게임 ══ -->
+<section class="view" id="view-balance">
+  <div class="container">
+    <button class="link-inline guide-back" data-nav="rest">← 쉬어가기</button>
+    <div class="page-head">
+      <div class="eyebrow">REST</div>
+      <h1>밸런스 게임</h1>
+      <p>스무 번의 선택으로 지금의 나를 적어둡니다. 정답은 없습니다.</p>
+    </div>
+    <div class="today-wrap" id="balance-wrap"></div>
+  </div>
+</section>
+
+<!-- ══ 기록으로 나를 알기 ══ -->
+<section class="view" id="view-digital">
+  <div class="container">
+    <button class="link-inline guide-back" data-nav="rest">← 쉬어가기</button>
+    <div class="page-head">
+      <div class="eyebrow">REST</div>
+      <h1>기록으로 나를 알기</h1>
+      <p>유튜브와 구글에 남은 내 시간을 들여다봅니다. 파일은 이 브라우저 안에서만 열리고 어디에도 전송되지 않습니다.</p>
+    </div>
+    <div class="today-wrap" id="digital-wrap"></div>
+  </div>
+</section>
+
 <!-- ══ 사진으로 나를 알기 ══ -->
 <section class="view" id="view-photo">
   <div class="container">
@@ -1249,6 +1413,13 @@
     "여기 있는 것 중 일부러 보이게 둔 것이 있나요?"
   ];
 
+  var DIGITAL_OPENERS = [
+    "이 기록을 보니 어떠세요? 스스로 생각하던 관심사와 얼마나 비슷한가요?",
+    "여기서 가장 뜻밖이었던 건 무엇인가요?",
+    "{n}님이 예상했던 것과 가장 다른 부분은 어디인가요?",
+    "이 목록에서 '나답다'고 느껴지는 건 어떤 부분인가요?"
+  ];
+
   /* ═══ 꼬리질문 (AI 연동 전 고정 분기) ═══ */
   /* ═══ 대화 한 줄기 따라가기 ═══
      처음 던진 질문의 '주제'를 잡아두고, 이어지는 질문을 전부 그 주제 위에서 만든다.
@@ -1329,6 +1500,14 @@
            "그런 순간이 더 자주 찾아오려면 무엇이 필요할까요?",
            "그 장면 속 {n}님은 어떤 사람으로 보이나요?"]
     },
+    digital: {
+      t2: ["그 시간대에는 보통 어떤 상태였는지 기억나세요?",
+           "이 목록에 없는데 스스로는 중요하다고 생각하는 관심사가 있나요?",
+           "그게 언제부터 그렇게 됐는지 짚이는 때가 있나요?"],
+      t3: ["기록 속의 {n}님과 평소 생각하던 {n}님, 어느 쪽이 더 진짜에 가까울까요?",
+           "이 기록이 {n}님에 대해 말해주는 게 있다면 무엇일까요?",
+           "앞으로 시간을 더 쓰고 싶은 쪽이 있다면 어디인가요?"]
+    },
     photo: {
       t2: ["그게 눈에 들어온 이유가 있을까요?",
            "그건 언제부터 거기 있었나요?",
@@ -1357,6 +1536,7 @@
     thing:   "아, 대단한 게 아니어도 돼요. 눈에 보이는 것부터 말씀하셔도 괜찮아요.",
     moment:  "아, 기간은 편하게 잡으셔도 돼요. 오늘이나 어제 중 아무 때나 떠오르는 장면이면 충분해요.",
     photo:   "아, 깊게 생각하지 않으셔도 돼요. 사진 보면서 바로 떠오르는 걸로 충분해요.",
+    digital: "아, 분석하듯 보지 않으셔도 돼요. 숫자를 보고 든 느낌 그대로면 충분해요.",
     general: "아, 정답을 맞히는 게 아니라서 편하게 답하셔도 돼요. 떠오르는 대로면 충분해요."
   };
 
@@ -1370,6 +1550,7 @@
     thing:   "괜찮아요. 지금 {n}님 손이 닿는 곳에 있는 물건 하나를 말씀해주셔도 돼요.",
     moment:  "괜찮아요. 거창하지 않아도 돼요. 오늘 잠깐이라도 숨 돌렸던 때가 있었나요?",
     photo:   "괜찮아요. 특별한 게 아니어도 돼요. 사진에서 아무거나 하나만 집어서 말씀해주셔도 좋아요.",
+    digital: "괜찮아요. 그럼 위 채널 목록에서 하나만 골라서 말씀해주셔도 좋아요.",
     general: "괜찮아요. 그럼 오늘 하루 중 기억나는 장면 하나만 떠올려볼까요?"
   };
 
@@ -1511,8 +1692,8 @@
   }
 
   /* ═══ 내비게이션 ═══ */
-  var LOGIN_REQUIRED = { today: 1, photo: 1, records: 1 };
-  var NAV_PARENT = { photo: "rest" };   // 활동 화면 → 상단 메뉴에서 켜질 항목
+  var LOGIN_REQUIRED = { today: 1, photo: 1, digital: 1, balance: 1, records: 1 };
+  var NAV_PARENT = { photo: "rest", digital: "rest", balance: "rest" };   // 활동 화면 → 상단 메뉴에서 켜질 항목
 
   function resetLogin() { hideErr("li-error"); }
 
@@ -1560,6 +1741,8 @@
     if (id === "home") renderHome();
     if (id === "today") renderToday();
     if (id === "photo") renderPhoto();
+    if (id === "digital") renderDigital();
+    if (id === "balance") { resetBalance(); renderBalance(); }
     if (id === "records") renderRecords();
     if (id === "login") resetLogin();
     if (id === "find") resetFind();
@@ -1706,16 +1889,23 @@
   var convo = null;   // { type, prompt, turns:[{q,a}], photo, pending }
 
   function startConvo(type) {
-    var prompt, photo = null;
+    var prompt, photo = null, digital = null, fromBal = null;
     if (type === "photo") {
       prompt = pick(PHOTO_OPENERS);
       photo = pendingPhoto;
+    } else if (type === "digital") {
+      prompt = pick(DIGITAL_OPENERS).split("{n}").join(user.name);
+      digital = pendingDigital;
     } else {
-      prompt = pick(QUESTIONS[currentLevel()]).split("{n}").join(user.name);
+      // 절반 정도는 밸런스 문항의 쉬운 버전으로 — 구체적인 경험부터 꺼내보게
+      var eid = Math.random() < 0.5 ? pickEasy() : null;
+      if (eid) { fromBal = eid; prompt = EASY[eid]; }
+      else { prompt = pick(QUESTIONS[currentLevel()]); }
+      prompt = prompt.split("{n}").join(user.name);
     }
     convo = {
-      type: type, prompt: prompt, turns: [], photo: photo, pending: prompt,
-      topic: type === "photo" ? "photo" : topicOf(prompt), asides: 0
+      type: type, prompt: prompt, turns: [], photo: photo, digital: digital, fromBal: fromBal, pending: prompt,
+      topic: (type === "photo" || type === "digital") ? type : topicOf(prompt), asides: 0
     };
   }
 
@@ -1771,7 +1961,7 @@
   }
 
   function renderConvo(type) {
-    var wrapId = type === "photo" ? "photo-wrap" : "today-wrap";
+    var wrapId = type === "question" ? "today-wrap" : type + "-wrap";
     var wrap = document.getElementById(wrapId);
     var today = todayStr();
     var done = getEntries().filter(function (e) { return e.date === today && e.type === type; })[0];
@@ -1788,6 +1978,7 @@
 
     var html = '<div class="q-card">';
     if (convo.photo) html += '<img class="photo-view" src="' + convo.photo + '" alt="" />';
+    if (convo.digital) html += digitalReport(convo.digital);
 
     convo.turns.forEach(function (t) {
       html += sayHtml(t.q) + '<div class="bubble me">' + esc(t.a) + '</div>';
@@ -1840,18 +2031,22 @@
     es.push({
       date: todayStr(), type: type, level: currentLevel(),
       prompt: convo.prompt, turns: convo.turns, photo: convo.photo || null,
+      fromBal: convo.fromBal || null,
+      digital: convo.digital || null,
       summary: "", keywords: [],
       closing: flagged ? null : growthLine(user.name, all),
       flagged: flagged, createdAt: Date.now()
     });
     saveEntries(es);
-    convo = null; pendingPhoto = null;
+    convo = null; pendingPhoto = null; pendingDigital = null;
     renderConvo(type);
   }
 
   function doneCard(e) {
+    if (e.balance) return balanceResult(e);
     var h = '<div class="q-card">';
     if (e.photo) h += '<img class="photo-view" src="' + e.photo + '" alt="" />';
+    if (e.digital) h += digitalReport(e.digital);
     (e.turns || []).forEach(function (t) {
       h += sayHtml(t.q) + '<div class="bubble me">' + esc(t.a) + '</div>';
     });
@@ -1934,7 +2129,7 @@
     var byDate = {};
     es.forEach(function (e) {
       if (!byDate[e.date]) byDate[e.date] = { q: false, p: false };
-      if (e.type === "photo") byDate[e.date].p = true; else byDate[e.date].q = true;
+      if (e.type === "question") byDate[e.date].q = true; else byDate[e.date].p = true;
     });
 
     document.getElementById("cal-title").textContent = calY + "년 " + (calM + 1) + "월";
@@ -2012,6 +2207,21 @@
 
   /* 기록 1건 → 질문 + 답변 전체를 한 줄로 합친 요약 */
   function digest(e) {
+    // 밸런스 게임은 대화가 아니라 선택이라 따로 요약한다
+    if (e.balance) {
+      var picked = 0, unsure = 0;
+      (e.items || Object.keys(e.balance)).forEach(function (id) {
+        var v = e.balance[id];
+        if (v === "a" || v === "b") picked++; else if (v === "?") unsure++;
+      });
+      var wk = Object.keys(e.whys || {});
+      var txt = unsure
+        ? picked + "개를 골랐고, " + unsure + "개는 아직 정하지 않았습니다."
+        : picked + "개를 골랐습니다.";
+      if (wk.length) txt += " " + brief(e.whys[wk[0]], 42) + ".";
+      return { q: "밸런스 게임", text: txt };
+    }
+
     var turns = (e.turns || []).filter(function (t) { return !t.aside; });
     var all = turns.map(function (t) { return brief(t.a, 48); })
                    .filter(function (s) { return s.length >= 2; });
@@ -2042,6 +2252,16 @@
       nav: "photo", icon: "▣", time: "3분",
       title: "사진으로 나를 알기",
       lead: "내 방, 책상, 자주 앉는 자리. 사진 한 장에서 시작하는 대화입니다."
+    },
+    {
+      nav: "balance", icon: "◑", time: "2분",
+      title: "밸런스 게임",
+      lead: "스무 번의 선택. 다시 해보면 변하지 않은 것이 보입니다."
+    },
+    {
+      nav: "digital", icon: "▤", time: "5분",
+      title: "기록으로 나를 알기",
+      lead: "유튜브와 구글에 남은 내 시간을 들여다봅니다. 준비에 시간이 조금 걸려요."
     }
     // 앞으로 추가: 지금의 나 표시하기(양극 슬라이더), 나를 설명하는 말(20진술) …
   ];
@@ -2056,6 +2276,1072 @@
                '<span class="guide-lead">' + esc(r.lead) + '</span>' +
              '</button>';
     }).join("") + '</div>';
+  }
+
+  /* ═══ 기록으로 나를 알기 (Google Takeout) ═══
+     파일은 브라우저 안에서만 파싱한다. 서버로 보내지 않고, 저장하는 것도 집계 결과뿐이다. */
+
+  var pendingDigital = null;   // 분석 결과 (대화 시작 전 임시 보관)
+
+  // "다음 동영상을 시청함: 제목" / "Watched 제목" 같은 접두어를 떼어낸다
+  var PRE_WATCH  = ["다음 동영상을 시청함: ", "Watched "];
+  var PRE_SEARCH = ["다음을 검색함: ", "Searched for ", "검색함: "];
+  function stripPrefix(t, list) {
+    for (var i = 0; i < list.length; i++) {
+      if (t.indexOf(list[i]) === 0) return t.slice(list[i].length);
+    }
+    return null;
+  }
+
+  /* Takeout JSON 한 건 → {kind, label, channel, time} */
+  function toEvent(r) {
+    if (!r || !r.title) return null;
+    var t = String(r.title);
+    var time = r.time ? new Date(r.time) : null;
+    if (!time || isNaN(time.getTime())) return null;
+
+    var w = stripPrefix(t, PRE_WATCH);
+    if (w !== null) {
+      var ch = (r.subtitles && r.subtitles[0] && r.subtitles[0].name) || "";
+      if (!ch && /비공개|삭제된|Private|removed/i.test(w)) return null;   // 삭제·비공개 영상
+      return { kind: "watch", label: w, channel: ch, time: time };
+    }
+    var q = stripPrefix(t, PRE_SEARCH);
+    if (q !== null) return { kind: "search", label: q, channel: "", time: time };
+    return null;
+  }
+
+  /* HTML 형식(내보내기 기본값)은 정규식으로 훑는다 — DOMParser는 큰 파일에서 멈춘다 */
+  function parseTakeoutHtml(txt) {
+    var out = [];
+    var cell = /<div class="content-cell[^"]*">([\s\S]*?)<\/div>/g, m;
+    while ((m = cell.exec(txt))) {
+      var body = m[1];
+      if (body.indexOf("시청함") < 0 && body.indexOf("Watched") < 0 &&
+          body.indexOf("검색함") < 0 && body.indexOf("Searched") < 0) continue;
+
+      var links = [];
+      var a = /<a [^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g, am;
+      while ((am = a.exec(body))) links.push({ href: am[1], text: am[2].replace(/<[^>]*>/g, "").trim() });
+
+      // 링크를 걷어낸 나머지 텍스트의 마지막 줄이 날짜
+      var plain = body.replace(/<[^>]*>/g, "\n").replace(/&nbsp;/g, " ");
+      var dm = plain.match(/(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.\s*(오전|오후)?\s*(\d{1,2}):(\d{2}):(\d{2})/);
+      if (!dm) continue;
+      var hh = +dm[5];
+      if (dm[4] === "오후" && hh < 12) hh += 12;
+      if (dm[4] === "오전" && hh === 12) hh = 0;
+      var time = new Date(+dm[1], +dm[2] - 1, +dm[3], hh, +dm[6], +dm[7]);
+      if (isNaN(time.getTime())) continue;
+
+      var isSearch = body.indexOf("검색함") > -1 || body.indexOf("Searched") > -1;
+      if (isSearch) {
+        if (links[0]) out.push({ kind: "search", label: links[0].text, channel: "", time: time });
+      } else if (links[0]) {
+        var ch = "";
+        for (var i = 1; i < links.length; i++) {
+          if (/\/channel\/|\/@|\/user\//.test(links[i].href)) { ch = links[i].text; break; }
+        }
+        out.push({ kind: "watch", label: links[0].text, channel: ch, time: time });
+      }
+    }
+    return out;
+  }
+
+  function parseTakeoutText(txt) {
+    var trimmed = txt.replace(/^﻿/, "").trim();
+    if (trimmed.charAt(0) === "[" || trimmed.charAt(0) === "{") {
+      var data = JSON.parse(trimmed);
+      if (!Array.isArray(data)) data = [data];
+      var out = [];
+      for (var i = 0; i < data.length; i++) {
+        var e = toEvent(data[i]);
+        if (e) out.push(e);
+      }
+      return out;
+    }
+    return parseTakeoutHtml(trimmed);
+  }
+
+  /* ── 집계 ── */
+  var STOPW = ("the a of and to in for on with my your this that i it is are was "
+    + "공식 공개 영상 동영상 라이브 풀버전 full official video mv shorts ep part "
+    + "그리고 하지만 그래서 너무 진짜 완전 오늘 하는 했던 합니다 입니다 있는 없는 "
+    + "feat prod remix cover ver 주의 최초 역대 리뷰").split(/\s+/);
+  function isStop(w) {
+    if (w.length < 2) return true;
+    if (/^\d+$/.test(w)) return true;
+    return STOPW.indexOf(w.toLowerCase()) > -1;
+  }
+
+  function aggregate(events) {
+    var ch = {}, words = {}, hours = new Array(24).fill(0), wd = new Array(7).fill(0);
+    var watch = 0, search = 0, min = null, max = null;
+
+    events.forEach(function (e) {
+      if (e.kind === "watch") watch++; else search++;
+      if (e.channel) ch[e.channel] = (ch[e.channel] || 0) + 1;
+      hours[e.time.getHours()]++;
+      wd[e.time.getDay()]++;
+      if (!min || e.time < min) min = e.time;
+      if (!max || e.time > max) max = e.time;
+
+      String(e.label).replace(/[^가-힣a-zA-Z0-9 ]/g, " ").split(/\s+/)
+        .forEach(function (w) { if (!isStop(w)) words[w] = (words[w] || 0) + 1; });
+    });
+
+    function top(obj, n) {
+      return Object.keys(obj).map(function (k) { return { name: k, n: obj[k] }; })
+        .sort(function (a, b) { return b.n - a.n; }).slice(0, n);
+    }
+    var night = hours.slice(23).concat(hours.slice(0, 5)).reduce(function (a, b) { return a + b; }, 0);
+
+    return {
+      source: "takeout",
+      total: events.length, watch: watch, search: search,
+      from: min ? dstr(min) : "", to: max ? dstr(max) : "",
+      channels: top(ch, 12), channelCount: Object.keys(ch).length,
+      words: top(words, 18),
+      hours: hours, weekdays: wd,
+      nightPct: events.length ? Math.round((night / events.length) * 100) : 0,
+      peakHour: hours.indexOf(Math.max.apply(null, hours))
+    };
+  }
+
+  /* ── 붙여넣기: 유튜브 구독 목록 ──
+     구독 페이지를 통째로 복사하면 채널명·핸들·구독자수가 줄줄이 섞여 들어온다.
+     핸들(@...) 바로 위의 줄이 채널명이라는 점을 이용해 뽑아낸다. */
+  var SUB_NOISE = /^(구독자|동영상|구독중|구독 중|구독|정렬|모든 구독|최근|인기|가나다|Subscribe|Subscribed|Sort by|All subscriptions|\d|[0-9.,]+\s*(만|천|억)?명?$)/;
+  function isNoise(l) {
+    return !l || l.length > 60 || SUB_NOISE.test(l) || /^@/.test(l) ||
+           /구독자|subscriber|동영상\s*\d|videos?$/i.test(l);
+  }
+
+  function parseSubs(text) {
+    var lines = String(text).split(/\r?\n/).map(function (l) {
+      return l.replace(/ /g, " ").trim();
+    });
+    var names = [], seen = {};
+    function add(n) {
+      n = n.replace(/\s*(인증됨|확인됨|Verified)\s*$/, "").trim();
+      if (!n || seen[n]) return;
+      seen[n] = 1; names.push(n);
+    }
+
+    // 1순위: @핸들 바로 위의 줄
+    for (var i = 0; i < lines.length; i++) {
+      if (!/^@[A-Za-z0-9_.\-가-힣]+$/.test(lines[i])) continue;
+      for (var j = i - 1; j >= 0 && j >= i - 4; j--) {
+        if (!isNoise(lines[j])) { add(lines[j]); break; }
+      }
+    }
+    if (names.length >= 3) return names;
+
+    // 2순위: '구독자 …' 줄 위쪽
+    for (var k = 0; k < lines.length; k++) {
+      if (!/구독자|subscriber/i.test(lines[k])) continue;
+      for (var m = k - 1; m >= 0 && m >= k - 4; m--) {
+        if (!isNoise(lines[m])) { add(lines[m]); break; }
+      }
+    }
+    if (names.length >= 3) return names;
+
+    // 3순위: 그냥 한 줄에 하나씩 적은 목록
+    names = []; seen = {};
+    lines.forEach(function (l) { if (!isNoise(l)) add(l); });
+    return names;
+  }
+
+  function summarizeSubs(names) {
+    var words = {};
+    names.forEach(function (n) {
+      String(n).replace(/[^가-힣a-zA-Z0-9 ]/g, " ").split(/\s+/)
+        .forEach(function (w) { if (!isStop(w)) words[w] = (words[w] || 0) + 1; });
+    });
+    return {
+      source: "subs",
+      total: names.length,
+      channelCount: names.length,
+      channels: names.map(function (n) { return { name: n, n: 1 }; }),
+      words: Object.keys(words).map(function (k) { return { name: k, n: words[k] }; })
+             .filter(function (w) { return w.n > 1; })
+             .sort(function (a, b) { return b.n - a.n; }).slice(0, 18)
+    };
+  }
+
+  /* ── 파일 읽기 ── */
+  function readTakeout(file, done, fail) {
+    var name = (file.name || "").toLowerCase();
+    if (file.size > 300 * 1024 * 1024) { fail("파일이 너무 큽니다 (300MB 초과). 기간을 좁혀서 다시 내보내 주세요."); return; }
+
+    if (name.slice(-4) === ".zip") {
+      if (!window.JSZip) { fail("압축 파일을 여는 기능을 불러오지 못했습니다. 인터넷 연결을 확인하시거나 zip을 풀어 파일 하나만 올려주세요."); return; }
+      JSZip.loadAsync(file).then(function (zip) {
+        var picks = [];
+        zip.forEach(function (path, f) {
+          if (f.dir) return;
+          var low = path.toLowerCase();
+          var isHist = low.indexOf("watch-history") > -1 || low.indexOf("시청기록") > -1 ||
+                       low.indexOf("myactivity") > -1 || low.indexOf("내 활동") > -1 ||
+                       low.indexOf("search-history") > -1 || low.indexOf("검색기록") > -1;
+          if (isHist && (low.slice(-5) === ".json" || low.slice(-5) === ".html")) picks.push(f);
+        });
+        if (!picks.length) { fail("압축 파일 안에서 시청 기록이나 검색 기록을 찾지 못했습니다."); return; }
+        return Promise.all(picks.map(function (f) { return f.async("string"); })).then(function (texts) {
+          var all = [];
+          texts.forEach(function (t) {
+            try { all = all.concat(parseTakeoutText(t)); } catch (e) {}
+          });
+          done(all);
+        });
+      }).catch(function () { fail("압축 파일을 여는 데 실패했습니다."); });
+      return;
+    }
+
+    var fr = new FileReader();
+    fr.onload = function () {
+      try { done(parseTakeoutText(String(fr.result))); }
+      catch (e) { fail("파일을 읽지 못했습니다. Takeout에서 받은 시청 기록 파일인지 확인해 주세요."); }
+    };
+    fr.onerror = function () { fail("파일을 읽지 못했습니다."); };
+    fr.readAsText(file);
+  }
+
+  /* ── 화면 ── */
+  function barRow(label, n, max, note) {
+    var w = max ? Math.round((n / max) * 100) : 0;
+    return '<div class="dg-row"><span class="dg-lb">' + esc(label) + '</span>' +
+           '<span class="dg-bar"><i style="width:' + w + '%"></i></span>' +
+           '<span class="dg-n">' + (note || n) + '</span></div>';
+  }
+
+  function digitalReport(s) {
+    var h = '<div class="dg-report">';
+    var subs = s.source === "subs";
+
+    if (subs) {
+      h += '<div class="dg-stats"><div class="dg-stat" style="grid-column:1/-1">' +
+           '<b>' + s.channelCount.toLocaleString() + '</b><span>구독 중인 채널</span></div></div>';
+      h += '<h4 class="dg-h">구독 목록</h4><div class="dg-words">' +
+        s.channels.map(function (c) { return '<span class="dg-word">' + esc(c.name) + '</span>'; }).join("") +
+        '</div>';
+    } else {
+      h += '<div class="dg-stats">' +
+        '<div class="dg-stat"><b>' + s.total.toLocaleString() + '</b><span>전체 기록</span></div>' +
+        '<div class="dg-stat"><b>' + s.channelCount.toLocaleString() + '</b><span>채널 수</span></div>' +
+        '<div class="dg-stat"><b>' + (s.from ? fmtDate(s.from).slice(2) : "-") + '</b><span>가장 오래된 기록</span></div>' +
+        '</div>';
+
+      if (s.channels.length) {
+        var mx = s.channels[0].n;
+        h += '<h4 class="dg-h">많이 본 채널</h4>' +
+             s.channels.map(function (c) { return barRow(c.name, c.n, mx, c.n + "회"); }).join("");
+      }
+
+      var hmax = Math.max.apply(null, s.hours);
+      h += '<h4 class="dg-h">시간대</h4><div class="dg-hours">' +
+        s.hours.map(function (n, i) {
+          var pc = hmax ? Math.round((n / hmax) * 100) : 0;
+          return '<span class="dg-hr' + (i === s.peakHour ? ' peak' : '') + '" title="' + i + '시 ' + n + '회">' +
+                 '<i style="height:' + Math.max(pc, 2) + '%"></i>' +
+                 '<em>' + (i % 6 === 0 ? i : "") + '</em></span>';
+        }).join("") + '</div>' +
+        '<p class="dg-note">가장 많이 본 시간은 <b>' + s.peakHour + '시</b>였고, ' +
+        '밤 11시~새벽 5시가 전체의 <b>' + s.nightPct + '%</b>였습니다.</p>';
+    }
+
+    if (s.words.length) {
+      h += '<h4 class="dg-h">자주 나온 말</h4><div class="dg-words">' +
+        s.words.map(function (w) { return '<span class="dg-word">' + esc(w.name) + '<i>' + w.n + '</i></span>'; }).join("") +
+        '</div>';
+    }
+
+    h += '<p class="dg-caution">이 숫자는 {n}님이 어떤 사람인지 알려주지 않습니다. ' +
+         '무엇에 시간을 썼는지만 보여줄 뿐이고, 그게 무슨 의미인지는 {n}님만 말할 수 있습니다.</p>';
+    return h.split("{n}").join(user.name) + '</div>';
+  }
+
+  function renderDigital() {
+    var today = todayStr();
+    var done = getEntries().filter(function (e) { return e.date === today && e.type === "digital"; })[0];
+    if (done || (convo && convo.type === "digital")) { renderConvo("digital"); return; }
+
+    document.getElementById("digital-wrap").innerHTML =
+      '<div class="ct-tabs">' +
+        '<button class="ct-tab active" data-dgtab="paste">붙여넣기 · 30초</button>' +
+        '<button class="ct-tab" data-dgtab="file">파일 올리기 · 자세히</button>' +
+      '</div>' +
+
+      '<div class="q-card" id="dg-paste">' +
+        '<div class="dg-guide">' +
+          '<h4 class="dg-h" style="margin-top:0">구독 목록 가져오기</h4>' +
+          '<ol class="dg-steps">' +
+            '<li><a href="https://www.youtube.com/feed/channels" target="_blank" rel="noopener">youtube.com/feed/channels</a>를 엽니다. (내 구독 목록)</li>' +
+            '<li>끝까지 스크롤한 뒤 <b>Ctrl+A</b>로 전체 선택, <b>Ctrl+C</b>로 복사합니다.</li>' +
+            '<li>아래 칸에 <b>Ctrl+V</b>로 붙여넣습니다. 지저분해도 괜찮아요, 채널 이름만 골라냅니다.</li>' +
+          '</ol>' +
+          '<p class="dg-privacy">붙여넣은 내용은 <b>이 브라우저 안에서만</b> 처리되고, 저장되는 것은 골라낸 채널 이름뿐입니다.</p>' +
+        '</div>' +
+        '<textarea id="dg-text" rows="7" placeholder="여기에 붙여넣으세요. 채널 이름을 한 줄에 하나씩 직접 적으셔도 됩니다."></textarea>' +
+        '<div class="form-error" id="dg-perror"></div>' +
+        '<button class="btn-block" id="dg-run" style="margin-top:12px">정리해서 보기</button>' +
+      '</div>' +
+
+      '<div class="q-card" id="dg-filebox" hidden>' +
+        '<div class="dg-guide">' +
+          '<h4 class="dg-h" style="margin-top:0">준비하기</h4>' +
+          '<ol class="dg-steps">' +
+            '<li><a href="https://takeout.google.com" target="_blank" rel="noopener">takeout.google.com</a>에 접속합니다.</li>' +
+            '<li><b>선택 해제</b>를 누른 뒤 <b>YouTube 및 YouTube Music</b>만 체크합니다.</li>' +
+            '<li>그 항목의 <b>모든 YouTube 데이터 포함</b>에서 <b>기록</b>만 남깁니다.</li>' +
+            '<li>내보내기를 신청하면 구글이 메일로 파일을 보냅니다. <b>몇 분에서 몇 시간</b> 걸립니다.</li>' +
+            '<li>받은 <b>.zip 파일을 그대로</b> 아래에 올려주세요.</li>' +
+          '</ol>' +
+          '<p class="dg-privacy">올린 파일은 <b>이 브라우저 안에서만</b> 열립니다. 서버로 전송되지 않고, ' +
+          '저장되는 것은 아래에서 보시는 집계 숫자뿐입니다.</p>' +
+        '</div>' +
+        '<div class="drop" id="dg-drop">' +
+          '<p class="drop-ico">📦</p>' +
+          '<p>Takeout 파일을 선택해 주세요</p>' +
+          '<p class="drop-sub">.zip · .json · .html</p>' +
+          '<input type="file" id="dg-file" accept=".zip,.json,.html,.htm" hidden />' +
+          '<button class="btn-pill" id="dg-pick">파일 선택</button>' +
+        '</div>' +
+        '<div class="form-error" id="dg-error"></div>' +
+        '<div id="dg-status"></div>' +
+      '</div>';
+
+    Array.prototype.forEach.call(document.querySelectorAll("[data-dgtab]"), function (b) {
+      b.addEventListener("click", function () {
+        var tab = b.getAttribute("data-dgtab");
+        document.getElementById("dg-paste").hidden = tab !== "paste";
+        document.getElementById("dg-filebox").hidden = tab !== "file";
+        Array.prototype.forEach.call(document.querySelectorAll("[data-dgtab]"), function (x) {
+          x.classList.toggle("active", x === b);
+        });
+      });
+    });
+
+    document.getElementById("dg-run").addEventListener("click", function () {
+      var names = parseSubs(document.getElementById("dg-text").value);
+      if (names.length < 2) {
+        showErr("dg-perror", "채널 이름을 찾지 못했습니다. 구독 목록 페이지를 전체 복사하시거나, 채널 이름을 한 줄에 하나씩 적어주세요.");
+        return;
+      }
+      hideErr("dg-perror");
+      pendingDigital = summarizeSubs(names);
+      startConvo("digital");
+      renderConvo("digital");
+    });
+
+    document.getElementById("dg-pick").addEventListener("click", function () {
+      document.getElementById("dg-file").click();
+    });
+    document.getElementById("dg-file").addEventListener("change", function (e) {
+      var f = e.target.files && e.target.files[0];
+      if (!f) return;
+      hideErr("dg-error");
+      document.getElementById("dg-status").innerHTML = '<p class="dg-note">파일을 읽는 중입니다…</p>';
+      readTakeout(f, function (events) {
+        if (!events.length) {
+          document.getElementById("dg-status").innerHTML = "";
+          showErr("dg-error", "읽을 수 있는 기록을 찾지 못했습니다. YouTube 기록이 포함된 파일인지 확인해 주세요.");
+          return;
+        }
+        pendingDigital = aggregate(events);
+        startConvo("digital");
+        renderConvo("digital");
+      }, function (msg) {
+        document.getElementById("dg-status").innerHTML = "";
+        showErr("dg-error", msg);
+      });
+    });
+  }
+
+  /* ═══ 밸런스 게임 ═══
+     100문항 중 매번 20개를 뽑는다. 같은 문항이 다시 나올수록 비교가 쌓이므로,
+     비교는 직전 1회가 아니라 지금까지의 모든 기록을 누적해서 본다. */
+  var BALANCE = [
+    // ── 가볍게 ──
+    { id: "b001", warm: 1, a: "아침이 편하다", b: "밤이 편하다" },
+    { id: "b002", warm: 1, a: "계획 세우고 떠나는 여행", b: "발길 닿는 대로 가는 여행" },
+    { id: "b003", warm: 1, a: "혼자 먹는 밥", b: "같이 먹는 밥" },
+    { id: "b004", warm: 1, a: "안 가본 곳", b: "늘 가던 곳" },
+    { id: "b005", warm: 1, a: "알림을 켜두는 편", b: "알림을 꺼두는 편" },
+    { id: "b006", warm: 1, a: "새로 시작할 때 설렌다", b: "마무리할 때 후련하다" },
+    { id: "b007", warm: 1, a: "집에서 쉬기", b: "나가서 쉬기" },
+    { id: "b008", warm: 1, a: "같이 보고 이야기하기", b: "혼자 보고 곱씹기" },
+    { id: "b009", warm: 1, a: "카페인으로 버티기", b: "잠으로 회복하기" },
+    { id: "b010", warm: 1, a: "음악 들으면서", b: "조용한 데서" },
+    { id: "b011", warm: 1, a: "메모해두는 편", b: "머리로 기억하는 편" },
+    { id: "b012", warm: 1, a: "전화가 편하다", b: "문자가 편하다" },
+    { id: "b013", warm: 1, a: "하루를 여는 나만의 방식이 있다", b: "그런 건 딱히 없다" },
+    { id: "b014", warm: 1, a: "밥 먼저", b: "할 일 먼저" },
+    { id: "b015", warm: 1, a: "정리된 책상", b: "조금 어질러진 책상" },
+
+    // ── 성향 ──
+    { id: "b016", a: "혼자 있는 시간", b: "사람들 속에 있는 시간" },
+    { id: "b017", a: "소수와 깊게", b: "여럿과 넓게" },
+    { id: "b018", a: "계획대로 하는 편", b: "그때그때 하는 편" },
+    { id: "b019", a: "빨리 결정하고 움직이기", b: "오래 생각하고 움직이기" },
+    { id: "b020", a: "감정을 드러내는 편", b: "감정을 안에 두는 편" },
+    { id: "b021", a: "말하면서 정리된다", b: "혼자 있어야 정리된다" },
+    { id: "b022", a: "먼저 말을 거는 편", b: "걸어주길 기다리는 편" },
+    { id: "b023", a: "앞에 나서는 편", b: "뒤에서 지켜보는 편" },
+    { id: "b024", a: "꼼꼼하게", b: "빠르게" },
+    { id: "b025", a: "끝까지 붙잡는 편", b: "적당히 놓는 편" },
+    { id: "b026", a: "규칙을 지키는 편", b: "상황에 맞추는 편" },
+    { id: "b027", a: "몰아서 하는 편", b: "조금씩 나눠 하는 편" },
+    { id: "b028", a: "마감이 닥쳐야 함", b: "미리 해둬야 함" },
+    { id: "b029", a: "내가 이끄는 쪽", b: "따라가는 쪽" },
+    { id: "b030", a: "직접 해결하기", b: "도움을 청하기" },
+    { id: "b031", a: "경쟁이 자극이 된다", b: "경쟁이 부담이 된다" },
+    { id: "b032", a: "북적이는 곳", b: "조용한 곳" },
+    { id: "b033", a: "여러 개를 동시에", b: "하나씩 차례로" },
+    { id: "b034", a: "바로 대답하는 편", b: "생각하고 대답하는 편" },
+    { id: "b035", a: "먼저 사과하는 편", b: "시간을 두는 편" },
+    { id: "b036", a: "거절을 잘하는 편", b: "거절이 어려운 편" },
+    { id: "b037", a: "변화를 먼저 시도", b: "지켜본 뒤 따라가기" },
+    { id: "b038", a: "새로운 방법", b: "검증된 방법" },
+    { id: "b039", a: "기록해두는 편", b: "흘려보내는 편" },
+    { id: "b040", a: "티를 내는 편", b: "묻어두는 편" },
+
+    // ── 관계 ──
+    { id: "b041", a: "친구가 많은 편", b: "적고 깊은 편" },
+    { id: "b042", a: "깊은 대화", b: "가벼운 대화" },
+    { id: "b043", a: "조언해주기", b: "들어주기" },
+    { id: "b044", a: "먼저 연락하기", b: "연락 오면 반갑기" },
+    { id: "b045", a: "솔직하게 말하기", b: "배려해서 돌려 말하기" },
+    { id: "b046", a: "같이 보내는 시간", b: "각자 보내는 시간" },
+    { id: "b047", a: "갈등을 마주하기", b: "시간이 해결하게 두기" },
+    { id: "b048", a: "털어놓는 편", b: "혼자 간직하는 편" },
+    { id: "b049", a: "오래된 사이", b: "새로운 사이" },
+    { id: "b050", a: "같이 일하기", b: "혼자 일하기" },
+    { id: "b051", a: "모임을 만드는 쪽", b: "불러주면 가는 쪽" },
+    { id: "b052", a: "금방 마음을 여는 편", b: "천천히 여는 편" },
+    { id: "b053", a: "자주 봐야 가까운 사이", b: "오래 안 봐도 그대로인 사이" },
+    { id: "b054", a: "기대하는 편", b: "기대를 접는 편" },
+    { id: "b055", a: "끝난 관계는 정리하는 편", b: "연락은 남겨두는 편" },
+
+    // ── 가치 ──
+    { id: "b056", a: "잘하는 일", b: "좋아하는 일" },
+    { id: "b057", a: "과정이 좋았으면", b: "결과가 좋았으면" },
+    { id: "b058", a: "인정받는 것", b: "자유로운 것" },
+    { id: "b059", a: "안정된 하루", b: "변화가 있는 하루" },
+    { id: "b060", a: "하나를 깊이 파기", b: "여러 가지를 경험하기" },
+    { id: "b061", a: "미래를 준비하기", b: "지금을 누리기" },
+    { id: "b062", a: "남에게 맞추는 편", b: "내 방식을 지키는 편" },
+    { id: "b063", a: "조용히 인정받기", b: "눈에 띄게 해내기" },
+    { id: "b064", a: "칭찬 들었을 때 기쁘다", b: "혼자 해냈다고 느낄 때 기쁘다" },
+    { id: "b065", a: "변해도 괜찮다", b: "한결같고 싶다" },
+    { id: "b066", a: "돈이 여유로운 것", b: "시간이 여유로운 것" },
+    { id: "b067", a: "성장하는 삶", b: "편안한 삶" },
+    { id: "b068", a: "의미 있는 일", b: "즐거운 일" },
+    { id: "b069", a: "공정한 것", b: "따뜻한 것" },
+    { id: "b070", a: "정직하게", b: "다정하게" },
+    { id: "b071", a: "무엇을 해냈는가", b: "누구와 함께였는가" },
+    { id: "b072", a: "자유롭게", b: "어딘가에 속해서" },
+    { id: "b073", a: "도전해보기", b: "안전하게 가기" },
+    { id: "b074", a: "나를 지키기", b: "함께 맞추기" },
+    { id: "b075", a: "효율적으로", b: "정성껏" },
+    { id: "b076", a: "보상이 확실한 일", b: "일 자체가 좋은 일" },
+    { id: "b077", a: "널리 알려지기", b: "가까이서 존경받기" },
+    { id: "b078", a: "많이 가지기", b: "필요한 만큼 가지기" },
+    { id: "b079", a: "남을 돕는 일", b: "나를 돌보는 일" },
+    { id: "b080", a: "남들과 비슷한 게 편하다", b: "남들과 다른 게 좋다" },
+
+    // ── 감정 ──
+    { id: "b081", a: "슬플 땐 혼자", b: "슬플 땐 누군가와" },
+    { id: "b082", a: "화가 나면 말하기", b: "화가 나면 삭이기" },
+    { id: "b083", a: "불안하면 움직이기", b: "불안하면 멈추기" },
+    { id: "b084", a: "기쁘면 알리기", b: "기쁘면 혼자 음미하기" },
+    { id: "b085", a: "힘들 때 쉬기", b: "힘들 때 더 하기" },
+    { id: "b086", a: "걱정이 많은 편", b: "어떻게든 된다는 편" },
+    { id: "b087", a: "지난 일을 자주 떠올린다", b: "지난 일은 지난 일이다" },
+    { id: "b088", a: "안 해서 후회하는 쪽", b: "하고 나서 후회하는 쪽" },
+    { id: "b089", a: "내 탓부터 생각", b: "상황 탓부터 생각" },
+    { id: "b090", a: "울음이 나오는 편", b: "참아지는 편" },
+
+    // ── 일·미래 ──
+    { id: "b091", a: "한 우물 파기", b: "여러 길 열어두기" },
+    { id: "b092", a: "안정된 직장", b: "하고 싶은 일" },
+    { id: "b093", a: "사람이 많은 팀", b: "사람이 적은 팀" },
+    { id: "b094", a: "바쁘고 많이 버는 삶", b: "여유롭고 적게 버는 삶" },
+    { id: "b095", a: "일과 쉼이 섞여도 괜찮다", b: "확실히 나눠야 한다" },
+    { id: "b096", a: "정답이 있는 일", b: "정답이 없는 일" },
+    { id: "b097", a: "사람을 상대하는 일", b: "혼자 집중하는 일" },
+    { id: "b098", a: "활동적인 동네", b: "차분한 동네" },
+    { id: "b099", a: "정해진 길", b: "내가 만드는 길" },
+    { id: "b100", a: "빠른 성공", b: "오래 가는 것" }
+  ];
+
+  /* 선택을 한 줄로 이어주기 위한 서술 문구 (관형형으로 끝나야 '사람' 앞에 붙는다).
+     '가볍게' 문항(b001~b015)은 한 줄 요약에 쓰지 않는다. */
+  var SELF = {
+    b016: ["혼자 있는 시간이 필요한", "사람들 속에서 힘이 나는"],
+    b017: ["소수와 깊게 지내는", "여럿과 넓게 어울리는"],
+    b018: ["계획을 세우고 움직이는", "그때그때 움직이는"],
+    b019: ["빠르게 결정하는", "오래 생각하고 결정하는"],
+    b020: ["감정을 드러내는", "감정을 안에 두는"],
+    b021: ["말하면서 생각이 정리되는", "혼자 있어야 정리되는"],
+    b022: ["먼저 다가가는", "다가와주길 기다리는"],
+    b023: ["앞에 나서는", "뒤에서 지켜보는"],
+    b024: ["꼼꼼한", "빠르게 해내는"],
+    b025: ["끝까지 붙잡는", "적당히 놓을 줄 아는"],
+    b026: ["규칙을 지키는", "상황에 맞추는"],
+    b027: ["몰아서 하는", "조금씩 나눠 하는"],
+    b028: ["마감이 있어야 움직이는", "미리 해두는"],
+    b029: ["이끄는 자리가 편한", "따라가는 자리가 편한"],
+    b030: ["직접 해결하는", "도움을 청할 줄 아는"],
+    b031: ["경쟁에서 힘이 나는", "경쟁이 부담스러운"],
+    b032: ["북적이는 곳이 편한", "조용한 곳이 편한"],
+    b033: ["여러 가지를 동시에 굴리는", "하나씩 차례로 가는"],
+    b034: ["바로 반응하는", "생각하고 말하는"],
+    b035: ["먼저 손 내미는", "시간을 두고 푸는"],
+    b036: ["거절할 줄 아는", "거절이 어려운"],
+    b037: ["변화를 먼저 시도하는", "지켜본 뒤 따라가는"],
+    b038: ["새로운 방법을 찾는", "검증된 방법을 택하는"],
+    b039: ["기록해두는", "흘려보내는"],
+    b040: ["티가 나는", "묻어두는"],
+
+    b041: ["사람을 넓게 두는", "몇 사람과 깊게 지내는"],
+    b042: ["깊은 이야기를 좋아하는", "가벼운 이야기가 편한"],
+    b043: ["조언을 건네는", "들어주는"],
+    b044: ["먼저 연락하는", "연락이 오면 반가운"],
+    b045: ["솔직하게 말하는", "배려해서 돌려 말하는"],
+    b046: ["같이 있는 시간이 좋은", "각자의 시간이 필요한"],
+    b047: ["갈등을 마주하는", "시간이 해결하게 두는"],
+    b048: ["털어놓는", "혼자 간직하는"],
+    b049: ["오래된 사이가 편한", "새로운 사이가 설레는"],
+    b050: ["같이 일할 때 잘되는", "혼자 일할 때 잘되는"],
+    b051: ["모임을 만드는", "불러주면 가는"],
+    b052: ["금방 마음을 여는", "천천히 마음을 여는"],
+    b053: ["자주 봐야 가까워지는", "오래 안 봐도 그대로인"],
+    b054: ["기대하는", "기대를 접어두는"],
+    b055: ["끝난 관계는 정리하는", "연락을 남겨두는"],
+
+    b056: ["잘하는 일을 택하는", "좋아하는 일을 택하는"],
+    b057: ["과정을 더 보는", "결과를 더 보는"],
+    b058: ["인정받고 싶은", "자유롭고 싶은"],
+    b059: ["안정된 하루를 원하는", "변화가 있어야 하는"],
+    b060: ["하나를 깊이 파는", "여러 가지를 경험하는"],
+    b061: ["미래를 준비하는", "지금을 누리는"],
+    b062: ["남에게 맞추는", "내 방식을 지키는"],
+    b063: ["조용히 인정받고 싶은", "눈에 띄게 해내고 싶은"],
+    b064: ["칭찬에 기운이 나는", "혼자 해냈다는 데서 기쁜"],
+    b065: ["변해도 괜찮다고 여기는", "한결같고 싶은"],
+    b066: ["돈의 여유를 택하는", "시간의 여유를 택하는"],
+    b067: ["성장하고 싶은", "편안함을 원하는"],
+    b068: ["의미를 찾는", "즐거움을 찾는"],
+    b069: ["공정함을 중히 여기는", "따뜻함을 중히 여기는"],
+    b070: ["정직을 택하는", "다정함을 택하는"],
+    b071: ["무엇을 해냈는지로 기억하는", "누구와 함께였는지로 기억하는"],
+    b072: ["자유로운 쪽이 편한", "어딘가에 속해 있을 때 편한"],
+    b073: ["도전해보는", "안전하게 가는"],
+    b074: ["나를 지키는", "함께 맞추는"],
+    b075: ["효율을 택하는", "정성을 택하는"],
+    b076: ["보상이 확실해야 하는", "일 자체가 좋아야 하는"],
+    b077: ["널리 알려지고 싶은", "가까운 사람에게 인정받고 싶은"],
+    b078: ["많이 가지고 싶은", "필요한 만큼만 가지려는"],
+    b079: ["남을 돕는 데서 힘이 나는", "나를 돌보는 걸 먼저 챙기는"],
+    b080: ["남들과 비슷한 게 편한", "남들과 다른 게 좋은"],
+
+    b081: ["슬플 때 혼자 있는", "슬플 때 사람을 찾는"],
+    b082: ["화가 나면 말하는", "화를 삭이는"],
+    b083: ["불안하면 움직이는", "불안하면 멈추는"],
+    b084: ["기쁨을 알리는", "기쁨을 혼자 음미하는"],
+    b085: ["힘들 때 쉬어가는", "힘들 때 더 밀어붙이는"],
+    b086: ["걱정이 앞서는", "어떻게든 된다고 믿는"],
+    b087: ["지난 일을 오래 품는", "지난 일은 흘려보내는"],
+    b088: ["해보지 않은 걸 더 후회하는", "하고 나서 더 후회하는"],
+    b089: ["먼저 자기를 돌아보는", "상황을 먼저 보는"],
+    b090: ["눈물이 잘 나는", "눈물을 참는"],
+
+    b091: ["한 우물을 파는", "여러 길을 열어두는"],
+    b092: ["안정된 자리를 원하는", "하고 싶은 일을 택하는"],
+    b093: ["사람이 많은 쪽이 맞는", "사람이 적은 쪽이 맞는"],
+    b094: ["바쁘더라도 많이 버는 쪽인", "적게 벌어도 여유로운 쪽인"],
+    b095: ["일과 쉼이 섞여도 괜찮은", "일과 쉼을 확실히 나누는"],
+    b096: ["정답이 있는 일이 편한", "정답이 없는 일에 끌리는"],
+    b097: ["사람을 상대하는 일이 맞는", "혼자 집중하는 일이 맞는"],
+    b098: ["활동적인 동네가 맞는", "차분한 동네가 맞는"],
+    b099: ["정해진 길이 편한", "길을 만들어 가는"],
+    b100: ["빠른 성공을 바라는", "오래 가는 것을 바라는"]
+  };
+
+  /* 문항 id로 묶음 구분 — 한 줄에 같은 묶음만 들어가지 않게 */
+  function balGroup(id) {
+    var n = parseInt(id.slice(1), 10);
+    if (n <= 15) return "warm";
+    if (n <= 40) return "성향";
+    if (n <= 55) return "관계";
+    if (n <= 80) return "가치";
+    if (n <= 90) return "감정";
+    return "미래";
+  }
+
+  /* 고른 것들을 한 줄로 잇는다. 여러 번 같은 쪽을 고른 문항을 먼저 쓴다. */
+  function selfLine(items, answers, history) {
+    var cand = [];
+    items.forEach(function (id) {
+      var v = answers[id];
+      if ((v !== "a" && v !== "b") || !SELF[id]) return;
+      var hist = (history && history[id]) || [];
+      var steady = hist.length && hist.every(function (x) { return x === v; });
+      cand.push({
+        id: id, g: balGroup(id),
+        text: SELF[id][v === "a" ? 0 : 1],
+        rank: steady ? hist.length + 1 : 0
+      });
+    });
+    if (cand.length < 2) return null;
+
+    cand.sort(function (x, y) { return y.rank - x.rank; });
+    var out = [], used = {};
+    cand.forEach(function (c) {                       // 묶음을 겹치지 않게 먼저
+      if (out.length >= 3 || used[c.g]) return;
+      used[c.g] = 1; out.push(c);
+    });
+    cand.forEach(function (c) {                       // 모자라면 채운다
+      if (out.length >= 3 || out.indexOf(c) > -1) return;
+      out.push(c);
+    });
+
+    return {
+      line: out.map(function (c) { return c.text; }).join(", ") + " 사람.",
+      steady: out.filter(function (c) { return c.rank; }).length
+    };
+  }
+
+  /* 밸런스 문항 100개의 '쉬운 버전'.
+     밸런스는 "나는 어떤 사람인가"를 묻지만(일반화), 이쪽은 "최근에 어땠나"를 묻는다(기억).
+     구체적인 경험을 먼저 꺼내보면 나중에 밸런스에서 고르기가 쉬워진다. */
+  var EASY = {
+    b001: "요즘 하루 중 머리가 가장 맑은 시간은 언제인가요?",
+    b002: "최근에 어디론가 갈 때, 미리 찾아보고 가셨나요 아니면 가서 정하셨나요?",
+    b003: "최근에 먹은 밥 중에 가장 편했던 자리는 어떤 자리였나요?",
+    b004: "최근에 새로 가본 곳이 있나요? 어땠어요?",
+    b005: "지금 휴대폰 알림은 켜져 있나요? 그렇게 둔 이유가 있나요?",
+    b006: "최근에 무언가를 시작했거나 끝냈을 때, 어느 쪽이 더 기억에 남나요?",
+    b007: "지난주에 가장 잘 쉬었다고 느낀 순간은 어디에서였나요?",
+    b008: "최근에 본 영상이나 영화, 누구와 보셨나요?",
+    b009: "피곤할 때 {n}님은 주로 어떻게 버티나요?",
+    b010: "집중이 잘 됐던 최근의 순간, 주변이 어땠나요?",
+    b011: "기억해야 할 일이 생기면 {n}님은 어떻게 하나요?",
+    b012: "급한 일이 생기면 전화를 거나요, 메시지를 보내나요?",
+    b013: "아침에 일어나서 가장 먼저 하는 일은 무엇인가요?",
+    b014: "할 일이 쌓였을 때 밥은 어떻게 하세요?",
+    b015: "지금 {n}님 책상은 어떤 상태인가요?",
+
+    b016: "최근에 '아, 혼자 있고 싶다' 싶었던 순간이 있었나요?",
+    b017: "요즘 자주 연락하는 사람은 몇 명쯤인가요?",
+    b018: "이번 주 계획을 세우셨나요? 세웠다면 얼마나 지켜졌어요?",
+    b019: "최근에 뭔가를 결정했던 일을 떠올려보면, 얼마나 걸렸나요?",
+    b020: "최근에 기분이 상했을 때, 주변 사람이 알아챘을까요?",
+    b021: "생각이 복잡할 때 {n}님은 주로 무엇을 하나요?",
+    b022: "낯선 자리에 가면 {n}님은 보통 어떻게 하나요?",
+    b023: "최근 모임에서 {n}님은 주로 어떤 자리에 있었나요?",
+    b024: "최근에 끝낸 일, 다시 확인해보셨나요?",
+    b025: "요즘 붙잡고 있는 일이 있나요? 얼마나 됐어요?",
+    b026: "규칙을 어겨도 괜찮다고 느꼈던 순간이 있나요?",
+    b027: "최근에 끝낸 일, 어떤 식으로 해내셨나요?",
+    b028: "이번 주에 마감이 있었다면 언제부터 시작하셨어요?",
+    b029: "최근에 여럿이 무언가를 정할 때, {n}님은 어떤 역할이었나요?",
+    b030: "최근에 막혔던 일, 어떻게 푸셨나요?",
+    b031: "누군가와 비교됐던 최근의 순간, 어떤 기분이었나요?",
+    b032: "최근에 마음이 가장 편했던 장소는 어디였나요?",
+    b033: "지금 동시에 굴리고 있는 일이 몇 개쯤인가요?",
+    b034: "최근에 '그때 그렇게 말할 걸' 싶었던 적이 있나요?",
+    b035: "최근에 누군가와 어색해졌을 때 어떻게 풀렸나요?",
+    b036: "최근에 거절하고 싶었는데 못 한 일이 있나요?",
+    b037: "새로운 게 나오면 {n}님은 바로 써보는 편인가요?",
+    b038: "최근에 늘 하던 방식을 바꿔본 일이 있나요?",
+    b039: "오늘 있었던 일 중에 어딘가에 적어둔 게 있나요?",
+    b040: "기분이 안 좋을 때 주변에서 알아보나요?",
+
+    b041: "힘든 일이 생기면 떠오르는 사람이 몇 명인가요?",
+    b042: "최근에 나눈 대화 중 기억에 남는 건 어떤 이야기였나요?",
+    b043: "누가 고민을 털어놓으면 {n}님은 주로 무엇을 하나요?",
+    b044: "마지막으로 먼저 연락한 게 언제인가요?",
+    b045: "최근에 하고 싶은 말을 삼킨 적이 있나요?",
+    b046: "가까운 사람과 보낸 최근의 시간은 어떤 모습이었나요?",
+    b047: "최근에 불편한 일이 있었다면 어떻게 지나갔나요?",
+    b048: "요즘 아무에게도 말하지 않은 일이 있나요?",
+    b049: "최근에 새로 알게 된 사람이 있나요?",
+    b050: "최근에 무언가를 해낼 때 혼자였나요, 함께였나요?",
+    b051: "최근에 간 모임은 누가 만든 자리였나요?",
+    b052: "최근에 알게 된 사람에게 {n}님 이야기를 얼마나 하셨나요?",
+    b053: "한동안 못 본 사람 중에 여전히 가깝게 느껴지는 사람이 있나요?",
+    b054: "최근에 기대했다가 아쉬웠던 일이 있나요?",
+    b055: "연락이 끊긴 사람 중에 가끔 생각나는 사람이 있나요?",
+
+    b056: "요즘 하는 일 중에 잘한다는 소리를 듣는 건 무엇인가요?",
+    b057: "최근에 끝낸 일에서 가장 기억에 남는 장면은 무엇인가요?",
+    b058: "최근에 '이건 내가 정했다' 싶었던 일이 있나요?",
+    b059: "요즘 하루하루가 비슷한가요, 다른가요? 어느 쪽이 편해요?",
+    b060: "요즘 가장 오래 붙들고 있는 주제가 있나요?",
+    b061: "최근에 돈이나 시간을 쓸 때, 지금을 위해서였나요 나중을 위해서였나요?",
+    b062: "최근에 다른 사람 방식에 맞춘 일이 있나요?",
+    b063: "여럿 앞에서 칭찬받는 건 {n}님에게 어떤 기분인가요?",
+    b064: "최근에 뿌듯했던 순간, 누가 알아줬나요?",
+    b065: "1년 전의 {n}님과 지금, 많이 달라졌나요?",
+    b066: "시간을 돈으로 살 수 있다면 사시겠어요?",
+    b067: "요즘 {n}님은 성장하고 있나요, 쉬고 있나요? 어느 쪽이 필요해요?",
+    b068: "최근에 한 일 중 가장 즐거웠던 건 무엇인가요?",
+    b069: "규칙대로 하면 누군가 손해 보는 상황, 겪어보신 적 있나요?",
+    b070: "사실대로 말하면 상처가 될 때 {n}님은 어떻게 하나요?",
+    b071: "작년을 떠올리면 무엇이 먼저 생각나나요?",
+    b072: "어딘가에 속해 있다는 느낌이 요즘 있나요?",
+    b073: "최근에 해볼까 말까 망설인 일이 있나요?",
+    b074: "최근에 내 뜻을 굽힌 일이 있나요?",
+    b075: "최근에 한 일, 빨리 끝내는 게 중요했나요 잘하는 게 중요했나요?",
+    b076: "돈을 못 받아도 하고 싶은 일이 있나요?",
+    b077: "{n}님을 가장 잘 아는 사람은 누구인가요?",
+    b078: "최근에 무언가를 버리거나 정리한 적이 있나요?",
+    b079: "최근에 누군가를 도운 일과 스스로를 챙긴 일 중, 어느 쪽이 더 많았나요?",
+    b080: "최근에 남들과 다르다고 느낀 순간이 있었나요? 그때 어땠어요?",
+
+    b081: "최근에 마음이 가라앉았을 때 누구와 있었나요?",
+    b082: "최근에 화가 났던 일, 그 사람은 알고 있나요?",
+    b083: "불안할 때 {n}님의 몸은 어떻게 되나요?",
+    b084: "최근에 좋은 일이 있었을 때 누구에게 먼저 말했나요?",
+    b085: "지쳤을 때 {n}님은 보통 어떻게 하나요?",
+    b086: "요즘 가장 자주 하는 걱정이 있나요?",
+    b087: "요즘 자꾸 떠오르는 지난 일이 있나요?",
+    b088: "최근에 후회한 일이 있다면, 한 일인가요 안 한 일인가요?",
+    b089: "최근에 일이 잘 안 됐을 때 가장 먼저 든 생각은 무엇이었나요?",
+    b090: "마지막으로 울었던 게 언제인가요?",
+
+    b091: "요즘 가장 많은 시간을 쓰는 일은 무엇인가요?",
+    b092: "지금 하는 일을 평생 한다면 어떤 기분일 것 같나요?",
+    b093: "여럿이 있을 때와 몇 명만 있을 때, 어느 쪽이 편한가요?",
+    b094: "바쁜 하루와 비어 있는 하루 중 최근에 어느 쪽이 많았나요?",
+    b095: "쉬는 날에도 할 일 생각이 나나요?",
+    b096: "최근에 답이 딱 떨어지지 않는 문제를 만난 적이 있나요? 그때 어땠어요?",
+    b097: "하루 중 사람을 만나는 시간이 얼마나 되나요?",
+    b098: "지금 사는 곳, 마음에 드시나요?",
+    b099: "{n}님의 다음 1년은 이미 정해져 있나요?",
+    b100: "요즘 조급해지는 순간이 있나요?"
+  };
+
+  /* 오늘의 질문으로 내보낼 밸런스 문항 하나 고르기.
+     ① 밸런스에서 '모르겠다'였던 것 → ② 아직 만난 적 없는 것 → ③ 나머지 */
+  function pickEasy() {
+    var es = getEntries();
+    var unsure = {}, decided = {}, used = {};
+    es.forEach(function (e) {
+      if (e.fromBal) used[e.fromBal] = 1;
+      if (e.type !== "balance" || !e.balance) return;
+      Object.keys(e.balance).forEach(function (id) {
+        if (e.balance[id] === "?") unsure[id] = 1; else decided[id] = 1;
+      });
+    });
+    var all = Object.keys(EASY);
+    var pools = [
+      all.filter(function (id) { return unsure[id] && !decided[id] && !used[id]; }),
+      all.filter(function (id) { return !unsure[id] && !decided[id] && !used[id]; }),
+      all.filter(function (id) { return !used[id]; })
+    ];
+    for (var i = 0; i < pools.length; i++) if (pools[i].length) return pick(pools[i]);
+    return null;
+  }
+
+  var ROUND = 20;                 // 한 번에 뽑는 문항 수
+  var ASK_PER_ROUND = 3;          // 이유를 한 줄 묻는 문항 수
+  var bal = null;
+
+  function byId(id) { return BALANCE.filter(function (q) { return q.id === id; })[0]; }
+  function balLabel(q, v) { return !q ? "" : v === "a" ? q.a : v === "b" ? q.b : "아직 모르겠다"; }
+
+  function shuffled(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  /* '아직 모르겠다'의 이유 — 셋은 서로 다른 뜻이라 구분해서 기록한다 */
+  /* 적어주신 이유를 거칠게 분류해, 결과에서 되비춰주는 데만 쓴다 */
+  function classifyUnsure(t) {
+    t = String(t || "");
+    if (/둘 ?다|양쪽|다 나|둘 다인/.test(t)) return "both";
+    if (/상황|때에 ?따라|경우에 ?따라|때마다|그때그때|사람에 ?따라/.test(t)) return "depend";
+    if (/생각해 ?본 ?적|처음|모르겠|잘 ?몰|고민해 ?본 ?적/.test(t)) return "never";
+    return null;
+  }
+
+  function newRound() {
+    var items = shuffled(BALANCE).slice(0, ROUND);
+    var heavy = shuffled(items.filter(function (q) { return !q.warm; })).slice(0, ASK_PER_ROUND);
+    return {
+      i: 0, items: items.map(function (q) { return q.id; }),
+      askIds: heavy.map(function (q) { return q.id; }),
+      answers: {}, whys: {}, unsureWhys: {}, asking: false, askingUnsure: false
+    };
+  }
+
+  function allBalanceEntries() {
+    return getEntries().filter(function (e) { return e.type === "balance" && e.balance; })
+      .sort(function (x, y) { return (x.createdAt || 0) - (y.createdAt || 0); });
+  }
+
+  /* 화면에 들어올 때마다 처음부터 */
+  function resetBalance() { bal = null; }
+
+  function renderBalance() {
+    var wrap = document.getElementById("balance-wrap");
+    if (!bal) { wrap.innerHTML = balanceIntro(); bindBalIntro(); return; }
+    if (bal.showResult) { wrap.innerHTML = balanceResult(bal.showResult); bindBalResult(); return; }
+    if (bal.i < bal.items.length) { wrap.innerHTML = balanceQuestion(); bindBalQuestion(); return; }
+    finishBalance();
+  }
+
+  function balanceIntro() {
+    var past = allBalanceEntries();
+    var today = getEntries().filter(function (e) { return e.date === todayStr() && e.type === "balance"; })[0];
+    return '<div class="q-card">' +
+      '<p class="bg-lead">두 가지 중 더 <b>나에게 가까운 쪽</b>을 고르면 됩니다. ' +
+      '정답은 없고, ' + ROUND + '문항에 2분쯤 걸려요.</p>' +
+      '<ul class="bg-rules">' +
+        '<li>문항은 <b>' + BALANCE.length + '개 중에서 매번 다르게</b> 나옵니다.</li>' +
+        '<li><b>아직 모르겠다</b>를 골라도 됩니다. 그것도 지금의 나니까요.</li>' +
+        '<li>몇 문항에서는 <b>왜 그쪽인지 한 줄</b>만 물어봐요. 건너뛰어도 됩니다.</li>' +
+        '<li>다시 해볼수록 <b>늘 같은 쪽을 고르는 것</b>이 무엇인지 쌓입니다.</li>' +
+      '</ul>' +
+      (past.length ? '<p class="bg-prev">지금까지 <b>' + past.length + '번</b> 해보셨어요.</p>' : "") +
+      '<button class="btn-block" id="bg-start">시작하기</button>' +
+      (today ? '<button class="btn-block sub" id="bg-show" style="margin-top:10px">오늘 결과 다시 보기</button>' : "") +
+    '</div>';
+  }
+  function bindBalIntro() {
+    document.getElementById("bg-start").addEventListener("click", function () {
+      bal = newRound(); renderBalance();
+    });
+    var sh = document.getElementById("bg-show");
+    if (sh) sh.addEventListener("click", function () {
+      var today = getEntries().filter(function (e) { return e.date === todayStr() && e.type === "balance"; })[0];
+      bal = { showResult: today }; renderBalance();
+    });
+  }
+
+  function balanceQuestion() {
+    var q = byId(bal.items[bal.i]);
+    var pct = Math.round((bal.i / bal.items.length) * 100);
+    var h = '<div class="q-card">' +
+      '<div class="bg-top"><span>' + (bal.i + 1) + ' / ' + bal.items.length + '</span>' +
+      (q.warm ? '<span class="bg-warm">가볍게</span>' : "") + '</div>' +
+      '<div class="bg-track"><i style="width:' + pct + '%"></i></div>';
+
+    if (bal.askingUnsure) {
+      h += '<p class="bg-chose">' + esc(q.a) + ' <span class="vs">vs</span> ' + esc(q.b) + '</p>' +
+           '<p class="bg-why-q">고르기 어려운 이유를 한 줄로 적어주세요.</p>' +
+           '<textarea id="bg-utext" rows="3" maxlength="150" placeholder="예: 상황에 따라 달라서"></textarea>' +
+           '<p class="bg-count" id="bg-utext-n">0 / 150자</p>' +
+           '<div class="bg-whybtns">' +
+             '<button class="btn-block sub" id="bg-uskip">건너뛰기</button>' +
+             '<button class="btn-block" id="bg-usave">다음</button>' +
+           '</div>';
+    } else if (bal.asking) {
+      h += '<p class="bg-chose">' + esc(balLabel(q, bal.answers[q.id])) + '</p>' +
+           '<p class="bg-why-q">왜 그쪽이었나요? 한 줄이면 충분해요.</p>' +
+           '<textarea id="bg-why" rows="3" maxlength="150" placeholder="예: 사람 많으면 금방 지쳐서"></textarea>' +
+           '<p class="bg-count" id="bg-why-n">0 / 150자</p>' +
+           '<div class="bg-whybtns">' +
+             '<button class="btn-block sub" id="bg-skip">건너뛰기</button>' +
+             '<button class="btn-block" id="bg-next">다음</button>' +
+           '</div>';
+    } else {
+      h += '<div class="bg-pair">' +
+             '<button class="bg-opt" data-pick="a">' + esc(q.a) + '</button>' +
+             '<span class="bg-vs">vs</span>' +
+             '<button class="bg-opt" data-pick="b">' + esc(q.b) + '</button>' +
+           '</div>' +
+           '<button class="bg-skipall" data-pick="?">아직 모르겠다</button>';
+    }
+    return h + '</div>';
+  }
+
+  function bindBalQuestion() {
+    var q = byId(bal.items[bal.i]);
+
+    Array.prototype.forEach.call(document.querySelectorAll("[data-pick]"), function (b) {
+      b.addEventListener("click", function () {
+        var v = b.getAttribute("data-pick");
+        bal.answers[q.id] = v;
+        if (v === "?") bal.askingUnsure = true;
+        else if (bal.askIds.indexOf(q.id) > -1) bal.asking = true;
+        else bal.i++;
+        renderBalance();
+      });
+    });
+
+    var ut = document.getElementById("bg-utext");
+    if (ut) {
+      var saveU = function (keep) {
+        var v = keep ? ut.value.trim() : "";
+        if (v) bal.unsureWhys[q.id] = v;
+        bal.askingUnsure = false; bal.i++; renderBalance();
+      };
+      document.getElementById("bg-usave").addEventListener("click", function () { saveU(true); });
+      document.getElementById("bg-uskip").addEventListener("click", function () { saveU(false); });
+      ut.addEventListener("input", function () {
+        document.getElementById("bg-utext-n").textContent = ut.value.length + " / 150자";
+      });
+      ut.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); saveU(true); }
+      });
+      ut.focus();
+    }
+
+    var why = document.getElementById("bg-why");
+    if (!why) return;
+    function go(save) {
+      if (save) { var v = why.value.trim(); if (v) bal.whys[q.id] = v; }
+      bal.asking = false; bal.i++; renderBalance();
+    }
+    document.getElementById("bg-next").addEventListener("click", function () { go(true); });
+    document.getElementById("bg-skip").addEventListener("click", function () { go(false); });
+    why.addEventListener("input", function () {
+      document.getElementById("bg-why-n").textContent = why.value.length + " / 150자";
+    });
+    why.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); go(true); }
+    });
+    why.focus();
+  }
+
+  function finishBalance() {
+    var es = getEntries().filter(function (e) {
+      return !(e.type === "balance" && e.date === todayStr());   // 같은 날 다시 하면 덮어쓴다
+    });
+    var entry = {
+      date: todayStr(), type: "balance", level: currentLevel(),
+      prompt: "밸런스 게임", turns: [],
+      items: bal.items, balance: bal.answers, whys: bal.whys, unsureWhys: bal.unsureWhys,
+      summary: "", keywords: [], flagged: false, createdAt: Date.now()
+    };
+    es.push(entry);
+    saveEntries(es);
+    bal = { showResult: entry };
+    renderBalance();
+  }
+
+  /* 결과 — 지금까지의 모든 기록을 누적해서 본다 */
+  function balanceResult(entry) {
+    var answers = entry.balance || {};
+    var whys = entry.whys || {};
+    var uwhys = entry.unsureWhys || {};
+    var items = entry.items || Object.keys(answers);
+
+    // 이번에 답한 문항별로 과거 답을 모은다
+    var past = allBalanceEntries().filter(function (e) { return e.createdAt !== entry.createdAt; });
+    var history = {};
+    past.forEach(function (e) {
+      items.forEach(function (id) {
+        var v = e.balance[id];
+        if (v === "a" || v === "b") (history[id] = history[id] || []).push(v);
+      });
+    });
+
+    var h = '<div class="q-card">';
+    var kept = [], moved = [], fresh = [];
+    items.forEach(function (id) {
+      var now = answers[id];
+      if (now !== "a" && now !== "b") return;
+      var hist = history[id];
+      if (!hist || !hist.length) { fresh.push(id); return; }
+      var allSame = hist.every(function (v) { return v === now; });
+      (allSame ? kept : moved).push({ id: id, now: now, hist: hist });
+    });
+
+    h += sayHtml(kept.length || moved.length
+      ? user.name + "님, 전에 만났던 문항들과 견줘볼게요."
+      : user.name + "님의 선택이 모였습니다. 다시 해보면 같은 문항이 다시 나와요.");
+
+    var sl = selfLine(items, answers, history);
+    if (sl) {
+      h += '<div class="bg-line"><span class="lb">오늘 고르신 것을 한 줄로 이으면</span>' +
+           '<p>"' + esc(sl.line) + '"</p>' +
+           (sl.steady ? '<span class="nt">이 중 ' + sl.steady + '가지는 전에도 같은 쪽이었어요.</span>' : '') +
+           '</div>';
+    }
+
+    if (kept.length || moved.length) {
+      h += '<div class="bg-score"><b>' + kept.length + '</b><span>개는 전에도 지금도 같은 쪽이었어요' +
+           ' (다시 만난 ' + (kept.length + moved.length) + '개 중)</span></div>';
+    }
+
+    if (kept.length) {
+      h += '<h4 class="bg-h">늘 같았던 것</h4>' +
+           '<p class="bg-sub">여러 번 물었는데 매번 같은 쪽을 고르셨습니다. 지금 ' + esc(user.name) + '님의 단단한 부분이에요.</p>' +
+           '<div class="bg-chips">' + kept.map(function (s) {
+             var q = byId(s.id);
+             return '<span class="bg-chip keep">' + esc(balLabel(q, s.now)) +
+                    '<i>' + (s.hist.length + 1) + '회</i></span>';
+           }).join("") + '</div>';
+    }
+
+    if (moved.length) {
+      h += '<h4 class="bg-h">달라진 적이 있는 것</h4>' +
+           '<p class="bg-sub">마음이 바뀐 것일 수도, 그날의 기분일 수도 있습니다. 어느 쪽이든 틀린 게 아니에요.</p>' +
+           moved.map(function (s) {
+             var q = byId(s.id);
+             var before = s.hist[s.hist.length - 1];
+             return '<div class="bg-move"><span class="was">' + esc(balLabel(q, before)) + '</span>' +
+                    '<span class="arr">→</span><span class="now">' + esc(balLabel(q, s.now)) + '</span></div>';
+           }).join("");
+    }
+
+    if (fresh.length) {
+      h += '<h4 class="bg-h">' + (kept.length || moved.length ? "이번에 처음 만난 것" : "오늘의 선택") + '</h4>' +
+           '<div class="bg-chips">' + fresh.map(function (id) {
+             var q = byId(id);
+             return '<span class="bg-chip">' + esc(balLabel(q, answers[id])) + '</span>';
+           }).join("") + '</div>';
+    }
+
+    var unsure = items.filter(function (id) { return answers[id] === "?"; });
+    if (unsure.length) {
+      var cnt = {};
+      unsure.forEach(function (id) { var c = classifyUnsure(uwhys[id]); if (c) cnt[c] = (cnt[c] || 0) + 1; });
+      var topK = Object.keys(cnt).sort(function (x, y) { return cnt[y] - cnt[x]; })[0];
+      var REFRAME = {
+        both:   "양쪽 다 나라고 느끼는 것도 자기이해입니다. 하나를 고르지 못한 게 아니라 둘 다 가지고 있는 거예요.",
+        depend: "상황에 따라 다르다는 걸 아는 것도 또렷한 앎입니다. 어떤 상황에서 어느 쪽이 되는지가 다음 단서예요.",
+        never:  "생각해본 적 없다는 걸 알아차린 것만으로 충분합니다. 여기서부터 시작하면 돼요."
+      };
+      h += '<h4 class="bg-h">아직 정하지 않은 것</h4>' +
+           '<p class="bg-sub">' + unsure.length + '개는 고르지 않으셨어요. 비워둔 것도 지금의 ' + esc(user.name) + '님입니다.</p>' +
+           unsure.map(function (id) {
+             var q = byId(id), k = uwhys[id];
+             return '<div class="bg-open"><span class="pair">' + esc(q.a) + ' / ' + esc(q.b) + '</span>' +
+                    (k ? '<span class="rsn">' + esc(k) + '</span>' : "") + '</div>';
+           }).join("");
+      if (topK && cnt[topK] >= 2) {
+        h += '<p class="bg-reframe">' + REFRAME[topK] + '</p>';
+      }
+    }
+
+    var wk = Object.keys(whys);
+    if (wk.length) {
+      h += '<h4 class="bg-h">남기신 말</h4>' +
+        wk.map(function (id) {
+          return '<div class="bg-why"><span class="pick">' + esc(balLabel(byId(id), answers[id])) + '</span>' +
+                 '<p>' + esc(whys[id]) + '</p></div>';
+        }).join("");
+    }
+
+    h += '<p class="dg-caution">위 한 줄은 ' + esc(user.name) + '님을 어떤 유형으로 나눈 것이 아니라, ' +
+         '오늘 고르신 것을 그대로 이어붙인 것입니다. 맞는지 아닌지는 ' + esc(user.name) + '님만 알 수 있어요.</p>' +
+         '<button class="btn-block sub" id="bg-again" style="margin-top:16px">다시 해보기</button>';
+    return h + '</div>';
+  }
+
+  function bindBalResult() {
+    var b = document.getElementById("bg-again");
+    if (b) b.addEventListener("click", function () { bal = newRound(); renderBalance(); });
   }
 
   /* ═══ 마음 가이드 글 ═══ */
