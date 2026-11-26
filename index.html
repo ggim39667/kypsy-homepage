@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root {
     --primary: #6b5bd2;
@@ -966,6 +966,10 @@
         <label for="su-email">이메일</label>
         <input type="email" id="su-email" placeholder="예: honggildong0000@gmail.com" maxlength="60" autocomplete="email" />
       </div>
+      <div class="field">
+        <label for="su-pw">비밀번호</label>
+        <input type="password" id="su-pw" placeholder="6자 이상" maxlength="60" autocomplete="new-password" />
+      </div>
       <div class="notice-box">
         입력하신 <b>이메일이 곧 로그인 정보</b>입니다.<br/>
         다음에 접속하실 때 이 이메일로 로그인하면 기록을 이어볼 수 있어요.
@@ -983,16 +987,16 @@
     <div class="page-head">
       <div class="eyebrow">LOGIN</div>
       <h1>로그인</h1>
-      <p>가입할 때 입력한 이름과 이메일을 넣어주세요.</p>
+      <p>가입할 때 쓴 이메일과 비밀번호를 넣어주세요.</p>
     </div>
     <div class="form-card">
       <div class="field">
-        <label for="li-name">이름</label>
-        <input type="text" id="li-name" placeholder="예: 홍길동" maxlength="20" />
-      </div>
-      <div class="field">
         <label for="li-email">이메일</label>
         <input type="email" id="li-email" placeholder="예: honggildong0000@gmail.com" maxlength="60" autocomplete="email" />
+      </div>
+      <div class="field">
+        <label for="li-pw">비밀번호</label>
+        <input type="password" id="li-pw" placeholder="비밀번호" maxlength="60" autocomplete="current-password" />
       </div>
       <label class="keep-login">
         <input type="checkbox" id="li-keep" checked />
@@ -1138,7 +1142,7 @@
     <div class="page-head">
       <div class="eyebrow">REST</div>
       <h1>기록으로 나를 알기</h1>
-      <p>유튜브와 구글에 남은 내 시간을 들여다봅니다. 파일은 이 브라우저 안에서만 열리고 어디에도 전송되지 않습니다.</p>
+      <p>유튜브 구독 목록에 남은 내 관심을 들여다봅니다. 붙여넣은 내용은 이 브라우저 안에서만 처리됩니다.</p>
     </div>
     <div class="today-wrap" id="digital-wrap"></div>
   </div>
@@ -1271,10 +1275,7 @@
       <p>참여자 현황을 확인합니다.</p>
     </div>
     <div class="form-card" id="admin-gate">
-      <div class="field">
-        <label for="admin-code">관리자 코드 6자리</label>
-        <input type="text" id="admin-code" placeholder="6자리 코드" maxlength="6" />
-      </div>
+      <p class="cap" style="margin:0 0 16px">관리자 권한이 있는 계정으로 로그인한 상태에서만 들어올 수 있습니다.</p>
       <div class="form-error" id="admin-error"></div>
       <button class="btn-block" id="btn-admin-submit">입장</button>
     </div>
@@ -1303,7 +1304,6 @@
   "use strict";
 
   /* ═══ 상수 ═══ */
-  var ADMIN_CODE = "0R43D4";
   var TURNS = 3;   // 결이와 주고받는 횟수
 
   /* ══════════════════════════════════════════════════════════
@@ -2061,6 +2061,102 @@
   function saveSccs(v) { save(uKey("sccs"), v); }
   function saveEntries(v) { save(uKey("entries"), v); }
 
+  /* ═══ Supabase 동기화 ═══
+     localStorage 를 그대로 쓰면서 그 위에 클라우드 층을 얹는다.
+     로그인하면 내려받아 localStorage 를 채우고, 저장할 때 양쪽에 쓴다.
+     연결이 안 되면 예전처럼 이 기기에만 저장되고 앱은 계속 돌아간다. */
+  var SB_URL = "https://tdjzcuyiqzbsnddjoljq.supabase.co";
+  var SB_KEY = "sb_publishable_RC2ZwtdP8_bPCT66SInZxg_jw3sTeaF";
+  var SB = null;
+
+  function cloudOn() { return !!SB; }
+  function initCloud() {
+    try {
+      if (window.supabase && window.supabase.createClient) {
+        SB = window.supabase.createClient(SB_URL, SB_KEY);
+      }
+    } catch (e) { SB = null; }
+  }
+
+  /* ── 내려받기: 클라우드 → localStorage ── */
+  function pullAll(uid) {
+    if (!cloudOn()) return Promise.resolve();
+    return Promise.all([
+      SB.from("entries").select("entry_date,type,data").eq("user_id", uid),
+      SB.from("assessments").select("taken_on,score,level,facets").eq("user_id", uid).order("taken_on")
+    ]).then(function (r) {
+      var er = r[0], ar = r[1];
+      if (!er.error && er.data) {
+        var es = er.data.map(function (row) {
+          var d = row.data || {};
+          d.date = row.entry_date; d.type = row.type;
+          return d;
+        }).sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); });
+        save(uKey("entries", uid), es);
+      }
+      if (!ar.error && ar.data) {
+        save(uKey("sccs", uid), ar.data.map(function (row) {
+          return { date: row.taken_on, score: row.score, level: row.level, profile: row.facets };
+        }));
+      }
+    }).catch(function () {});
+  }
+
+  /* ── 올리기 ── */
+  function pushEntry(e) {
+    if (!cloudOn() || !user || !user.uid) return;
+    var row = { user_id: user.uid, entry_date: e.date, type: e.type, data: e };
+    SB.from("entries").upsert(row, { onConflict: "user_id,entry_date,type" })
+      .then(function () {}, function () {});
+  }
+  function pushSccs(s) {
+    if (!cloudOn() || !user || !user.uid) return;
+    SB.from("assessments").insert({
+      user_id: user.uid, taken_on: s.date, score: s.score, level: s.level, facets: s.profile || null
+    }).then(function () {}, function () {});
+  }
+  function pushProfile(u) {
+    if (!cloudOn() || !u.uid) return Promise.resolve();
+    return SB.from("profiles").upsert({
+      id: u.uid, name: u.name, birth: u.birth || null, start_date: u.start
+    }).then(function () {}, function () {});
+  }
+
+  /* ── 프로필 → 앱이 쓰는 user 객체 ── */
+  function toUser(row, email) {
+    return { uid: row.id, id: row.id, email: email, name: row.name,
+             birth: row.birth, start: row.start_date, isAdmin: !!row.is_admin };
+  }
+
+  /* 로그인 뒤 공통 처리: 프로필 읽고 기록 내려받고 화면 전환 */
+  function finishSignIn(authUser, keep, onDone) {
+    SB.from("profiles").select("*").eq("id", authUser.id).maybeSingle().then(function (r) {
+      if (r.error || !r.data) { onDone("프로필을 찾지 못했습니다. 회원가입을 먼저 진행해 주세요."); return; }
+      var u = toUser(r.data, authUser.email);
+      pullAll(u.uid).then(function () {
+        user = u;
+        save(uKey("user"), user);
+        setSession(user.id, keep);
+        syncAuthUI();
+        onDone(null);
+      });
+    }, function () { onDone("연결에 실패했습니다. 잠시 후 다시 시도해 주세요."); });
+  }
+
+  /* ── 문의: 클라우드 우선 ── */
+  function cloudInquiries() {
+    if (!cloudOn()) return Promise.resolve(null);
+    return SB.from("inquiries").select("*").order("created_at", { ascending: false })
+      .then(function (r) {
+        if (r.error || !r.data) return null;
+        return r.data.map(function (q) {
+          return { id: String(q.id), date: String(q.created_at).slice(0, 10), kind: q.kind,
+                   email: q.email, name: q.name, body: q.body, answer: q.answer || "",
+                   read: q.is_read, createdAt: new Date(q.created_at).getTime() };
+        });
+      }, function () { return null; });
+  }
+
   /* ═══ 날짜 ═══ */
   function p2(n) { return n < 10 ? "0" + n : "" + n; }
   function todayStr() { var d = new Date(); return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }
@@ -2150,7 +2246,7 @@
   /* 계정 찾기 화면 — 들어올 때마다 비우고, 로그인 칸에 적은 이름은 옮겨 담는다 */
   function resetFind() {
     document.getElementById("find-email-result").innerHTML = "";
-    document.getElementById("fd-name").value = document.getElementById("li-name").value.trim();
+    document.getElementById("fd-name").value = "";
     document.getElementById("fd-birth").value = "";
   }
 
@@ -2284,7 +2380,8 @@
     var lv = n < 24 ? "low" : (n <= 52 ? "mid" : "high");
     var profile = facetProfile();
 
-    var h = getSccs(); h.push({ date: todayStr(), score: n, level: lv, profile: profile }); saveSccs(h);
+    var h = getSccs(); var rec = { date: todayStr(), score: n, level: lv, profile: profile };
+    h.push(rec); saveSccs(h); pushSccs(rec);
 
     var info = LEVEL_INFO[lv];
     document.getElementById("res-score").textContent = n;
@@ -2497,7 +2594,7 @@
     var flagged = CRISIS.some(function (k) { return all.indexOf(k) !== -1; });
 
     var es = getEntries();
-    es.push({
+    var rec = {
       date: todayStr(), type: type, level: currentLevel(),
       prompt: convo.prompt, turns: convo.turns, photo: convo.photo || null,
       fromBal: convo.fromBal || null,
@@ -2505,8 +2602,9 @@
       summary: "", keywords: [],
       closing: flagged ? null : growthLine(user.name, all),
       flagged: flagged, createdAt: Date.now()
-    });
-    saveEntries(es);
+    };
+    es.push(rec);
+    saveEntries(es); pushEntry(rec);
     convo = null; pendingPhoto = null; pendingDigital = null;
     renderConvo(type);
   }
@@ -2728,9 +2826,9 @@
       lead: "스무 번의 선택. 다시 해보면 변하지 않은 것이 보입니다."
     },
     {
-      nav: "digital", icon: "▤", time: "5분",
+      nav: "digital", icon: "▤", time: "1분",
       title: "기록으로 나를 알기",
-      lead: "유튜브와 구글에 남은 내 시간을 들여다봅니다. 준비에 시간이 조금 걸려요."
+      lead: "구독 목록을 복사해 붙여넣으면, 내가 무엇에 시간을 쓰는지 정리해 드립니다."
     }
     // 앞으로 추가: 지금의 나 표시하기(양극 슬라이더), 나를 설명하는 말(20진술) …
   ];
@@ -2747,135 +2845,11 @@
     }).join("") + '</div>';
   }
 
-  /* ═══ 기록으로 나를 알기 (Google Takeout) ═══
-     파일은 브라우저 안에서만 파싱한다. 서버로 보내지 않고, 저장하는 것도 집계 결과뿐이다. */
+  /* ═══ 기록으로 나를 알기 ═══
+     유튜브 구독 목록을 붙여넣으면 브라우저 안에서만 추려낸다.
+     저장하는 것은 골라낸 채널 이름과 집계뿐이다. */
 
   var pendingDigital = null;   // 분석 결과 (대화 시작 전 임시 보관)
-
-  // "다음 동영상을 시청함: 제목" / "Watched 제목" 같은 접두어를 떼어낸다
-  var PRE_WATCH  = ["다음 동영상을 시청함: ", "Watched "];
-  var PRE_SEARCH = ["다음을 검색함: ", "Searched for ", "검색함: "];
-  function stripPrefix(t, list) {
-    for (var i = 0; i < list.length; i++) {
-      if (t.indexOf(list[i]) === 0) return t.slice(list[i].length);
-    }
-    return null;
-  }
-
-  /* Takeout JSON 한 건 → {kind, label, channel, time} */
-  function toEvent(r) {
-    if (!r || !r.title) return null;
-    var t = String(r.title);
-    var time = r.time ? new Date(r.time) : null;
-    if (!time || isNaN(time.getTime())) return null;
-
-    var w = stripPrefix(t, PRE_WATCH);
-    if (w !== null) {
-      var ch = (r.subtitles && r.subtitles[0] && r.subtitles[0].name) || "";
-      if (!ch && /비공개|삭제된|Private|removed/i.test(w)) return null;   // 삭제·비공개 영상
-      return { kind: "watch", label: w, channel: ch, time: time };
-    }
-    var q = stripPrefix(t, PRE_SEARCH);
-    if (q !== null) return { kind: "search", label: q, channel: "", time: time };
-    return null;
-  }
-
-  /* HTML 형식(내보내기 기본값)은 정규식으로 훑는다 — DOMParser는 큰 파일에서 멈춘다 */
-  function parseTakeoutHtml(txt) {
-    var out = [];
-    var cell = /<div class="content-cell[^"]*">([\s\S]*?)<\/div>/g, m;
-    while ((m = cell.exec(txt))) {
-      var body = m[1];
-      if (body.indexOf("시청함") < 0 && body.indexOf("Watched") < 0 &&
-          body.indexOf("검색함") < 0 && body.indexOf("Searched") < 0) continue;
-
-      var links = [];
-      var a = /<a [^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g, am;
-      while ((am = a.exec(body))) links.push({ href: am[1], text: am[2].replace(/<[^>]*>/g, "").trim() });
-
-      // 링크를 걷어낸 나머지 텍스트의 마지막 줄이 날짜
-      var plain = body.replace(/<[^>]*>/g, "\n").replace(/&nbsp;/g, " ");
-      var dm = plain.match(/(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.\s*(오전|오후)?\s*(\d{1,2}):(\d{2}):(\d{2})/);
-      if (!dm) continue;
-      var hh = +dm[5];
-      if (dm[4] === "오후" && hh < 12) hh += 12;
-      if (dm[4] === "오전" && hh === 12) hh = 0;
-      var time = new Date(+dm[1], +dm[2] - 1, +dm[3], hh, +dm[6], +dm[7]);
-      if (isNaN(time.getTime())) continue;
-
-      var isSearch = body.indexOf("검색함") > -1 || body.indexOf("Searched") > -1;
-      if (isSearch) {
-        if (links[0]) out.push({ kind: "search", label: links[0].text, channel: "", time: time });
-      } else if (links[0]) {
-        var ch = "";
-        for (var i = 1; i < links.length; i++) {
-          if (/\/channel\/|\/@|\/user\//.test(links[i].href)) { ch = links[i].text; break; }
-        }
-        out.push({ kind: "watch", label: links[0].text, channel: ch, time: time });
-      }
-    }
-    return out;
-  }
-
-  function parseTakeoutText(txt) {
-    var trimmed = txt.replace(/^﻿/, "").trim();
-    if (trimmed.charAt(0) === "[" || trimmed.charAt(0) === "{") {
-      var data = JSON.parse(trimmed);
-      if (!Array.isArray(data)) data = [data];
-      var out = [];
-      for (var i = 0; i < data.length; i++) {
-        var e = toEvent(data[i]);
-        if (e) out.push(e);
-      }
-      return out;
-    }
-    return parseTakeoutHtml(trimmed);
-  }
-
-  /* ── 집계 ── */
-  var STOPW = ("the a of and to in for on with my your this that i it is are was "
-    + "공식 공개 영상 동영상 라이브 풀버전 full official video mv shorts ep part "
-    + "그리고 하지만 그래서 너무 진짜 완전 오늘 하는 했던 합니다 입니다 있는 없는 "
-    + "feat prod remix cover ver 주의 최초 역대 리뷰").split(/\s+/);
-  function isStop(w) {
-    if (w.length < 2) return true;
-    if (/^\d+$/.test(w)) return true;
-    return STOPW.indexOf(w.toLowerCase()) > -1;
-  }
-
-  function aggregate(events) {
-    var ch = {}, words = {}, hours = new Array(24).fill(0), wd = new Array(7).fill(0);
-    var watch = 0, search = 0, min = null, max = null;
-
-    events.forEach(function (e) {
-      if (e.kind === "watch") watch++; else search++;
-      if (e.channel) ch[e.channel] = (ch[e.channel] || 0) + 1;
-      hours[e.time.getHours()]++;
-      wd[e.time.getDay()]++;
-      if (!min || e.time < min) min = e.time;
-      if (!max || e.time > max) max = e.time;
-
-      String(e.label).replace(/[^가-힣a-zA-Z0-9 ]/g, " ").split(/\s+/)
-        .forEach(function (w) { if (!isStop(w)) words[w] = (words[w] || 0) + 1; });
-    });
-
-    function top(obj, n) {
-      return Object.keys(obj).map(function (k) { return { name: k, n: obj[k] }; })
-        .sort(function (a, b) { return b.n - a.n; }).slice(0, n);
-    }
-    var night = hours.slice(23).concat(hours.slice(0, 5)).reduce(function (a, b) { return a + b; }, 0);
-
-    return {
-      source: "takeout",
-      total: events.length, watch: watch, search: search,
-      from: min ? dstr(min) : "", to: max ? dstr(max) : "",
-      channels: top(ch, 12), channelCount: Object.keys(ch).length,
-      words: top(words, 18),
-      hours: hours, weekdays: wd,
-      nightPct: events.length ? Math.round((night / events.length) * 100) : 0,
-      peakHour: hours.indexOf(Math.max.apply(null, hours))
-    };
-  }
 
   /* ── 붙여넣기: 유튜브 구독 목록 ──
      구독 페이지를 통째로 복사하면 채널명·핸들·구독자수가 줄줄이 섞여 들어온다.
@@ -2938,44 +2912,6 @@
     };
   }
 
-  /* ── 파일 읽기 ── */
-  function readTakeout(file, done, fail) {
-    var name = (file.name || "").toLowerCase();
-    if (file.size > 300 * 1024 * 1024) { fail("파일이 너무 큽니다 (300MB 초과). 기간을 좁혀서 다시 내보내 주세요."); return; }
-
-    if (name.slice(-4) === ".zip") {
-      if (!window.JSZip) { fail("압축 파일을 여는 기능을 불러오지 못했습니다. 인터넷 연결을 확인하시거나 zip을 풀어 파일 하나만 올려주세요."); return; }
-      JSZip.loadAsync(file).then(function (zip) {
-        var picks = [];
-        zip.forEach(function (path, f) {
-          if (f.dir) return;
-          var low = path.toLowerCase();
-          var isHist = low.indexOf("watch-history") > -1 || low.indexOf("시청기록") > -1 ||
-                       low.indexOf("myactivity") > -1 || low.indexOf("내 활동") > -1 ||
-                       low.indexOf("search-history") > -1 || low.indexOf("검색기록") > -1;
-          if (isHist && (low.slice(-5) === ".json" || low.slice(-5) === ".html")) picks.push(f);
-        });
-        if (!picks.length) { fail("압축 파일 안에서 시청 기록이나 검색 기록을 찾지 못했습니다."); return; }
-        return Promise.all(picks.map(function (f) { return f.async("string"); })).then(function (texts) {
-          var all = [];
-          texts.forEach(function (t) {
-            try { all = all.concat(parseTakeoutText(t)); } catch (e) {}
-          });
-          done(all);
-        });
-      }).catch(function () { fail("압축 파일을 여는 데 실패했습니다."); });
-      return;
-    }
-
-    var fr = new FileReader();
-    fr.onload = function () {
-      try { done(parseTakeoutText(String(fr.result))); }
-      catch (e) { fail("파일을 읽지 못했습니다. Takeout에서 받은 시청 기록 파일인지 확인해 주세요."); }
-    };
-    fr.onerror = function () { fail("파일을 읽지 못했습니다."); };
-    fr.readAsText(file);
-  }
-
   /* ── 화면 ── */
   function barRow(label, n, max, note) {
     var w = max ? Math.round((n / max) * 100) : 0;
@@ -3036,12 +2972,7 @@
     if (done || (convo && convo.type === "digital")) { renderConvo("digital"); return; }
 
     document.getElementById("digital-wrap").innerHTML =
-      '<div class="ct-tabs">' +
-        '<button class="ct-tab active" data-dgtab="paste">붙여넣기 · 30초</button>' +
-        '<button class="ct-tab" data-dgtab="file">파일 올리기 · 자세히</button>' +
-      '</div>' +
-
-      '<div class="q-card" id="dg-paste">' +
+      '<div class="q-card">' +
         '<div class="dg-guide">' +
           '<h4 class="dg-h" style="margin-top:0">구독 목록 가져오기</h4>' +
           '<ol class="dg-steps">' +
@@ -3054,42 +2985,7 @@
         '<textarea id="dg-text" rows="7" placeholder="여기에 붙여넣으세요. 채널 이름을 한 줄에 하나씩 직접 적으셔도 됩니다."></textarea>' +
         '<div class="form-error" id="dg-perror"></div>' +
         '<button class="btn-block" id="dg-run" style="margin-top:12px">정리해서 보기</button>' +
-      '</div>' +
-
-      '<div class="q-card" id="dg-filebox" hidden>' +
-        '<div class="dg-guide">' +
-          '<h4 class="dg-h" style="margin-top:0">준비하기</h4>' +
-          '<ol class="dg-steps">' +
-            '<li><a href="https://takeout.google.com" target="_blank" rel="noopener">takeout.google.com</a>에 접속합니다.</li>' +
-            '<li><b>선택 해제</b>를 누른 뒤 <b>YouTube 및 YouTube Music</b>만 체크합니다.</li>' +
-            '<li>그 항목의 <b>모든 YouTube 데이터 포함</b>에서 <b>기록</b>만 남깁니다.</li>' +
-            '<li>내보내기를 신청하면 구글이 메일로 파일을 보냅니다. <b>몇 분에서 몇 시간</b> 걸립니다.</li>' +
-            '<li>받은 <b>.zip 파일을 그대로</b> 아래에 올려주세요.</li>' +
-          '</ol>' +
-          '<p class="dg-privacy">올린 파일은 <b>이 브라우저 안에서만</b> 열립니다. 서버로 전송되지 않고, ' +
-          '저장되는 것은 아래에서 보시는 집계 숫자뿐입니다.</p>' +
-        '</div>' +
-        '<div class="drop" id="dg-drop">' +
-          '<p class="drop-ico">📦</p>' +
-          '<p>Takeout 파일을 선택해 주세요</p>' +
-          '<p class="drop-sub">.zip · .json · .html</p>' +
-          '<input type="file" id="dg-file" accept=".zip,.json,.html,.htm" hidden />' +
-          '<button class="btn-pill" id="dg-pick">파일 선택</button>' +
-        '</div>' +
-        '<div class="form-error" id="dg-error"></div>' +
-        '<div id="dg-status"></div>' +
       '</div>';
-
-    Array.prototype.forEach.call(document.querySelectorAll("[data-dgtab]"), function (b) {
-      b.addEventListener("click", function () {
-        var tab = b.getAttribute("data-dgtab");
-        document.getElementById("dg-paste").hidden = tab !== "paste";
-        document.getElementById("dg-filebox").hidden = tab !== "file";
-        Array.prototype.forEach.call(document.querySelectorAll("[data-dgtab]"), function (x) {
-          x.classList.toggle("active", x === b);
-        });
-      });
-    });
 
     document.getElementById("dg-run").addEventListener("click", function () {
       var names = parseSubs(document.getElementById("dg-text").value);
@@ -3101,29 +2997,6 @@
       pendingDigital = summarizeSubs(names);
       startConvo("digital");
       renderConvo("digital");
-    });
-
-    document.getElementById("dg-pick").addEventListener("click", function () {
-      document.getElementById("dg-file").click();
-    });
-    document.getElementById("dg-file").addEventListener("change", function (e) {
-      var f = e.target.files && e.target.files[0];
-      if (!f) return;
-      hideErr("dg-error");
-      document.getElementById("dg-status").innerHTML = '<p class="dg-note">파일을 읽는 중입니다…</p>';
-      readTakeout(f, function (events) {
-        if (!events.length) {
-          document.getElementById("dg-status").innerHTML = "";
-          showErr("dg-error", "읽을 수 있는 기록을 찾지 못했습니다. YouTube 기록이 포함된 파일인지 확인해 주세요.");
-          return;
-        }
-        pendingDigital = aggregate(events);
-        startConvo("digital");
-        renderConvo("digital");
-      }, function (msg) {
-        document.getElementById("dg-status").innerHTML = "";
-        showErr("dg-error", msg);
-      });
     });
   }
 
@@ -3710,7 +3583,7 @@
       summary: "", keywords: [], flagged: false, createdAt: Date.now()
     };
     es.push(entry);
-    saveEntries(es);
+    saveEntries(es); pushEntry(entry);
     bal = { showResult: entry };
     renderBalance();
   }
@@ -4150,6 +4023,23 @@
 
   /* 아직 안 읽은 답변 수 — 로그인한 사람의 '내 문의'에만 적용된다.
      비로그인 문의는 공개 게시판이라 개인 알림 개념이 없다. */
+  /* 클라우드의 문의를 받아 로컬 캐시에 채운다. 로그인한 사람은 자기 것만 내려온다(RLS). */
+  function refreshInquiries(after) {
+    if (!cloudOn() || !user) { if (after) after(); return; }
+    SB.from("inquiries").select("*").order("created_at").then(function (r) {
+      if (!r.error && r.data) {
+        var mine = r.data.map(function (q) {
+          return { id: String(q.id), date: String(q.created_at).slice(0, 10), kind: q.kind,
+                   uid: q.user_id, name: q.name, body: q.body, answer: q.answer || "",
+                   read: q.is_read, createdAt: new Date(q.created_at).getTime() };
+        });
+        var local = getInquiries().filter(function (q) { return !q.uid; });  // 비로그인 문의는 이 기기에만
+        saveInquiries(local.concat(mine));
+      }
+      if (after) after();
+    }, function () { if (after) after(); });
+  }
+
   function unreadAnswers() {
     if (!user) return 0;
     return getInquiries().filter(function (q) {
@@ -4188,7 +4078,14 @@
     all.forEach(function (q) {
       if (q.uid === user.id && q.answer && !q.read) { q.read = true; changed = true; }
     });
-    if (changed) saveInquiries(all);
+    if (changed) {
+      saveInquiries(all);
+      if (cloudOn()) {
+        SB.from("inquiries").update({ is_read: true })
+          .eq("user_id", user.uid).not("answer", "is", null)
+          .then(function () {}, function () {});
+      }
+    }
     updateBell();
   }
 
@@ -4210,6 +4107,10 @@
     // 안 읽은 답변이 있으면 바로 그 탭을 열어준다
     showCtTab(unreadAnswers() ? "mine" : ctTab);
     renderMyInquiries();
+    refreshInquiries(function () {
+      renderMyInquiries(); updateBell();
+      if (unreadAnswers()) showCtTab("mine");
+    });
   }
 
   /* 로그인했으면 '내 문의'(나만 보임), 아니면 '공개 문의 게시판'(비로그인 전체가 공유해서 봄) */
@@ -4258,6 +4159,11 @@
       body: body, answer: "", read: true, createdAt: Date.now()
     });
     saveInquiries(all);
+    if (cloudOn() && user) {
+      SB.from("inquiries").insert({
+        user_id: user.uid, email: user.email, name: user.name, kind: kind, body: body
+      }).then(function () { refreshInquiries(function () { renderMyInquiries(); }); }, function () {});
+    }
 
     document.getElementById("ct-body").value = "";
     document.getElementById("ct-count").textContent = "0 / 1000자";
@@ -4274,22 +4180,48 @@
   function resetAdmin() {
     document.getElementById("admin-gate").classList.remove("is-hidden");
     document.getElementById("admin-body").classList.add("is-hidden");
-    document.getElementById("admin-code").value = "";
     hideErr("admin-error");
   }
   var adminOpen = false;    // 참여자 목록 펼침
   var adminUser = null;     // 들여다보는 참여자 id
 
   /* 저장소를 훑어 참여자 목록을 만든다 */
+  /* 관리자 화면이 쓰는 묶음 — 클라우드에서 한 번 받아둔다 */
+  var adminCache = { byId: {}, inquiries: [] };
+  function loadAdminData() {
+    if (!cloudOn()) return Promise.resolve();
+    return Promise.all([
+      SB.from("profiles").select("*"),
+      SB.from("assessments").select("*").order("taken_on"),
+      SB.from("entries").select("*"),
+      SB.from("inquiries").select("*").order("created_at", { ascending: false })
+    ]).then(function (r) {
+      var by = {};
+      (r[0].data || []).forEach(function (p) {
+        by[p.id] = { user: toUser(p, p.email || p.id), sccs: [], entries: [] };
+      });
+      (r[1].data || []).forEach(function (a) {
+        if (by[a.user_id]) by[a.user_id].sccs.push({ date: a.taken_on, score: a.score, level: a.level, profile: a.facets });
+      });
+      (r[2].data || []).forEach(function (e) {
+        if (!by[e.user_id]) return;
+        var d = e.data || {}; d.date = e.entry_date; d.type = e.type;
+        by[e.user_id].entries.push(d);
+      });
+      adminCache.byId = by;
+      adminCache.inquiries = (r[3].data || []).map(function (q) {
+        return { id: String(q.id), date: String(q.created_at).slice(0, 10), kind: q.kind,
+                 email: q.email, name: q.name, body: q.body, answer: q.answer || "",
+                 read: q.is_read, createdAt: new Date(q.created_at).getTime() };
+      });
+    }).catch(function () {});
+  }
+
   function adminRows() {
     var rows = [], total = 0;
-    for (var i = 0; i < localStorage.length; i++) {
-      var k = localStorage.key(i);
-      if (!k || k.indexOf("nauigyeol_user::") !== 0) continue;
-      var id = k.slice("nauigyeol_user::".length);
-      var u = getUser(id);
-      if (!u) continue;
-      var sc = getSccs(id), en = getEntries(id);
+    Object.keys(adminCache.byId).forEach(function (id) {
+      var box = adminCache.byId[id];
+      var u = box.user, sc = box.sccs, en = box.entries;
       total += en.length;
       var first = sc.length ? sc[0] : null, last = sc.length ? sc[sc.length - 1] : null;
       rows.push({
@@ -4299,7 +4231,7 @@
         last: sc.length > 1 ? last.score : "-",
         level: last ? LEVEL_INFO[last.level].label : "-"
       });
-    }
+    });
     rows.sort(function (a, b) { return b.entries - a.entries; });
     return { rows: rows, total: total };
   }
@@ -4334,7 +4266,7 @@
     }
 
     // 접수된 문의
-    var qs = getInquiries().slice().reverse();
+    var qs = adminCache.inquiries.slice();
     var open = qs.filter(function (q) { return !q.answer; }).length;
     html += '<div class="panel" style="margin-top:24px">' +
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px">' +
@@ -4369,10 +4301,11 @@
 
   /* 참여자 한 명의 기록 */
   function adminUserPanel(id) {
-    var u = getUser(id);
-    if (!u) return '<div class="panel"><p class="cap">참여자를 찾을 수 없습니다.</p></div>';
-    var sc = getSccs(id);
-    var en = getEntries(id).slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+    var box = adminCache.byId[id];
+    if (!box) return '<div class="panel"><p class="cap">참여자를 찾을 수 없습니다.</p></div>';
+    var u = box.user;
+    var sc = box.sccs;
+    var en = box.entries.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; });
 
     var h = '<button class="link-inline guide-back" id="adm-back">← 참여자 목록</button>' +
             '<div class="panel">' +
@@ -4450,16 +4383,15 @@
       b.addEventListener("click", function () {
         var qid = b.getAttribute("data-qid");
         var ta = document.querySelector('.ct-answer[data-qid="' + qid + '"]');
-        var all = getInquiries();
-        all.forEach(function (q) {
-          if (q.id !== qid) return;
-          var txt = ta.value.trim();
-          if (txt && txt !== q.answer) q.read = false;   // 새 답변 → 문의자에게 알림
-          q.answer = txt;
+        var txt = ta.value.trim();
+        adminCache.inquiries.forEach(function (q) {
+          if (q.id === qid) { if (txt && txt !== q.answer) q.read = false; q.answer = txt; }
         });
-        saveInquiries(all);
         b.textContent = "저장됨";
-        updateBell();
+        if (cloudOn()) {
+          SB.from("inquiries").update({ answer: txt, is_read: false }).eq("id", Number(qid))
+            .then(function () {}, function () {});
+        }
         setTimeout(function () { renderAdmin(); }, 600);
       });
     });
@@ -4557,6 +4489,7 @@
   document.getElementById("btn-logout").addEventListener("click", function () {
     user = null;
     clearSession();
+    if (cloudOn()) { SB.auth.signOut(); }
     syncAuthUI(); go("home");
   });
   document.getElementById("btn-hero-start").addEventListener("click", function () {
@@ -4571,14 +4504,28 @@
     if (!name) { showErr("su-error", "이름을 입력해 주세요."); return; }
     if (!validBirth(birth)) { showErr("su-error", "생년월일을 숫자 8자리로 정확히 입력해 주세요. (예: 19990101)"); return; }
     if (!validEmail(email)) { showErr("su-error", "이메일 주소를 정확히 입력해 주세요."); return; }
+    var pw = document.getElementById("su-pw").value;
+    if (pw.length < 6) { showErr("su-error", "비밀번호를 6자 이상으로 정해주세요."); return; }
+    if (!cloudOn()) { showErr("su-error", "연결에 실패했습니다. 인터넷을 확인하고 새로고침해 주세요."); return; }
     var id = makeId(email);
-    if (getUser(id)) { showErr("su-error", "이미 가입된 이메일입니다. 로그인을 이용해 주세요."); return; }
     hideErr("su-error");
 
-    pendingSignup = { name: name, birth: normBirth(birth), email: id, id: id, start: todayStr() };
-    document.getElementById("consent-agree").checked = false;
-    document.getElementById("btn-consent-next").disabled = true;
-    go("consent");
+    var btn = this; btn.disabled = true; btn.textContent = "확인 중...";
+    SB.auth.signUp({ email: id, password: pw }).then(function (r) {
+      btn.disabled = false; btn.textContent = "다음";
+      if (r.error) {
+        var m = String(r.error.message || "");
+        showErr("su-error", /already|registered|exists/i.test(m)
+          ? "이미 가입된 이메일입니다. 로그인을 이용해 주세요."
+          : "가입에 실패했습니다. (" + m + ")");
+        return;
+      }
+      pendingSignup = { uid: r.data.user.id, id: r.data.user.id, email: id,
+                        name: name, birth: normBirth(birth), start: todayStr() };
+      document.getElementById("consent-agree").checked = false;
+      document.getElementById("btn-consent-next").disabled = true;
+      go("consent");
+    });
   });
 
   /* 이메일 인증 코드 */
@@ -4678,15 +4625,27 @@
 
   // 로그인
   document.getElementById("btn-login-submit").addEventListener("click", function () {
-    var name = document.getElementById("li-name").value.trim();
     var email = makeId(document.getElementById("li-email").value);
-    if (!name) { showErr("li-error", "이름을 입력해 주세요."); return; }
+    var pw = document.getElementById("li-pw").value;
     if (!validEmail(email)) { showErr("li-error", "이메일 주소를 정확히 입력해 주세요."); return; }
-    var u = getUser(email);
-    if (!u) { showErr("li-error", "가입된 이메일을 찾을 수 없습니다. 회원가입을 먼저 진행해 주세요."); return; }
-    if (u.name !== name) { showErr("li-error", "이름이 일치하지 않습니다. 아래 계정 찾기를 이용해 주세요."); return; }
+    if (!pw) { showErr("li-error", "비밀번호를 입력해 주세요."); return; }
+    if (!cloudOn()) { showErr("li-error", "연결에 실패했습니다. 인터넷을 확인하고 새로고침해 주세요."); return; }
     hideErr("li-error");
-    doLogin(u);
+
+    var btn = this; btn.disabled = true; btn.textContent = "불러오는 중...";
+    var keep = document.getElementById("li-keep").checked;
+    SB.auth.signInWithPassword({ email: email, password: pw }).then(function (r) {
+      if (r.error) {
+        btn.disabled = false; btn.textContent = "계속";
+        showErr("li-error", "이메일 또는 비밀번호가 맞지 않습니다.");
+        return;
+      }
+      finishSignIn(r.data.user, keep, function (err) {
+        btn.disabled = false; btn.textContent = "계속";
+        if (err) { showErr("li-error", err); return; }
+        go("home");
+      });
+    });
   });
 
   // 동의
@@ -4697,6 +4656,7 @@
     user = pendingSignup;
     save(uKey("user"), user);
     setSession(user.id, true);
+    pushProfile(user);
     syncAuthUI();
     openQuiz("baseline");
   });
@@ -4713,20 +4673,36 @@
 
   // 관리자
   document.getElementById("btn-admin-submit").addEventListener("click", function () {
-    var c = document.getElementById("admin-code").value.trim().toUpperCase();
-    if (c !== ADMIN_CODE) { showErr("admin-error", "코드가 올바르지 않습니다."); return; }
+    // 코드가 아니라 계정으로 판별한다 — 코드는 소스만 봐도 보이기 때문
+    if (!user) { showErr("admin-error", "먼저 관리자 계정으로 로그인해 주세요."); return; }
+    if (!user.isAdmin) { showErr("admin-error", "이 계정에는 관리자 권한이 없습니다."); return; }
     hideErr("admin-error");
-    // 관리자로 들어가면 쓰던 계정은 로그아웃한다 (두 신분이 섞이지 않도록)
-    if (user) { user = null; clearSession(); syncAuthUI(); }
-    renderAdmin();
+    var b = this; b.disabled = true; b.textContent = "불러오는 중...";
+    loadAdminData().then(function () {
+      b.disabled = false; b.textContent = "입장";
+      renderAdmin();
+    });
   });
 
   /* ═══ 시작 ═══ */
   (function init() {
+    initCloud();
+
+    // 기기에 남은 정보로 먼저 그려두고(화면이 비지 않게), 클라우드 세션이 있으면 덮어쓴다
     var sid = readSession();
     if (sid) { var u = getUser(sid); if (u) user = u; }
     syncAuthUI();
     go("home");
+
+    if (!cloudOn()) return;
+    SB.auth.getSession().then(function (r) {
+      var sess = r && r.data && r.data.session;
+      if (!sess) {
+        if (user && user.uid) { user = null; clearSession(); syncAuthUI(); go("home"); }
+        return;
+      }
+      finishSignIn(sess.user, true, function () { go("home"); });
+    });
   })();
 })();
 </script>
