@@ -523,6 +523,13 @@
   .dg-steps a { color: var(--primary); }
   .dg-privacy { margin: 0; font-size: 12.5px; line-height: 1.7; color: var(--ink-soft); }
   .dg-report { margin-bottom: 18px; }
+  .dg-gap { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 4px; }
+  .dg-gapbox {
+    background: #fff; border: 1px solid var(--line); border-radius: 11px;
+    padding: 16px 12px; text-align: center;
+  }
+  .dg-gapbox b { display: block; font-size: 22px; color: var(--primary-deep); letter-spacing: -0.02em; }
+  .dg-gapbox span { font-size: 11.5px; color: var(--ink-soft); line-height: 1.5; display: block; margin-top: 5px; }
   #dg-text {
     width: 100%; border: 1px solid var(--line); border-radius: 10px;
     padding: 13px 15px; font: inherit; font-size: 13.5px; line-height: 1.7;
@@ -810,7 +817,7 @@
     <span class="sep">|</span>
     <button data-nav="contact" id="btn-contact-nav">문의<span class="bell is-hidden" id="ct-bell"></span></button>
     <span class="spacer" style="flex:1"></span>
-    <button id="btn-admin-entry">관리자</button>
+    <button id="btn-admin-entry" class="is-hidden">관리자</button>
   </div>
 </div>
 
@@ -1142,7 +1149,7 @@
     <div class="page-head">
       <div class="eyebrow">REST</div>
       <h1>기록으로 나를 알기</h1>
-      <p>유튜브 구독 목록에 남은 내 관심을 들여다봅니다. 붙여넣은 내용은 이 브라우저 안에서만 처리됩니다.</p>
+      <p>내가 고른 관심과 실제로 쓴 시간을 나란히 놓고 봅니다. 붙여넣은 내용은 이 브라우저 안에서만 처리됩니다.</p>
     </div>
     <div class="today-wrap" id="digital-wrap"></div>
   </div>
@@ -2290,7 +2297,7 @@
     if (id === "home") renderHome();
     if (id === "today") renderToday();
     if (id === "photo") renderPhoto();
-    if (id === "digital") renderDigital();
+    if (id === "digital") { dgStep = null; renderDigital(); }
     if (id === "balance") { resetBalance(); renderBalance(); }
     if (id === "records") renderRecords();
     if (id === "login") resetLogin();
@@ -2309,6 +2316,8 @@
     document.getElementById("btn-login-nav").classList.toggle("is-hidden", inU);
     document.getElementById("btn-signup-nav").classList.toggle("is-hidden", inU);
     if (inU) document.getElementById("who").innerHTML = "<b>" + esc(user.name) + "</b>님";
+    // 관리자 메뉴는 권한이 있는 계정에만 보인다 (실제 차단은 서버의 접근 규칙이 한다)
+    document.getElementById("btn-admin-entry").classList.toggle("is-hidden", !(inU && user.isAdmin));
     updateBell();
   }
 
@@ -2826,9 +2835,9 @@
       lead: "스무 번의 선택. 다시 해보면 변하지 않은 것이 보입니다."
     },
     {
-      nav: "digital", icon: "▤", time: "1분",
+      nav: "digital", icon: "▤", time: "2분",
       title: "기록으로 나를 알기",
-      lead: "구독 목록을 복사해 붙여넣으면, 내가 무엇에 시간을 쓰는지 정리해 드립니다."
+      lead: "구독 목록과 시청 기록을 붙여넣으면, 고른 것과 실제로 본 것을 견줘 드립니다."
     }
     // 앞으로 추가: 지금의 나 표시하기(양극 슬라이더), 나를 설명하는 말(20진술) …
   ];
@@ -2850,6 +2859,17 @@
      저장하는 것은 골라낸 채널 이름과 집계뿐이다. */
 
   var pendingDigital = null;   // 분석 결과 (대화 시작 전 임시 보관)
+
+  /* '자주 나온 말'을 셀 때 걸러낼 흔한 낱말 */
+  var STOPW = ("the a of and to in for on with my your this that i it is are was "
+    + "공식 공개 영상 동영상 라이브 풀버전 full official video mv shorts ep part "
+    + "그리고 하지만 그래서 너무 진짜 완전 오늘 하는 했던 합니다 입니다 있는 없는 "
+    + "feat prod remix cover ver 주의 최초 역대 리뷰 모음 편").split(/\s+/);
+  function isStop(w) {
+    if (!w || w.length < 2) return true;
+    if (/^\d+$/.test(w)) return true;
+    return STOPW.indexOf(w.toLowerCase()) > -1;
+  }
 
   /* ── 붙여넣기: 유튜브 구독 목록 ──
      구독 페이지를 통째로 복사하면 채널명·핸들·구독자수가 줄줄이 섞여 들어온다.
@@ -2912,6 +2932,126 @@
     };
   }
 
+  /* ── 붙여넣기: 유튜브 시청 기록 ──
+     시청 기록 페이지를 복사하면 보통 [제목 / 채널명 / 조회수 N회]가 한 덩어리로 들어온다.
+     '조회수' 줄을 기준점으로 삼아 바로 위를 채널명, 그 위를 제목으로 읽는다. */
+  var WATCH_NOISE = /^(오늘|어제|재생목록에 저장|나중에 볼 동영상에 저장|메뉴|작업 메뉴|시청 기록|검색|추천|실시간|동영상 더보기|옵션|저장됨|스트리밍 시간|Watch later|Save to playlist)$/;
+  function isWatchNoise(l) {
+    if (!l) return true;
+    if (WATCH_NOISE.test(l)) return true;
+    if (/^\d{4}\.\s*\d{1,2}\.\s*\d{1,2}\.?$/.test(l)) return true;   // 날짜 머리글
+    if (/^조회수|회 시청|시청함$/.test(l)) return true;
+    if (/^[\d:]+$/.test(l)) return true;                             // 재생 시간
+    if (/^(동영상 |재생목록 )?\d+\s*(개|회)$/.test(l)) return true;
+    return false;
+  }
+
+  var WATCH_DAYS = 7;   // 최근 며칠까지 셀지
+
+  /* "오늘" / "어제" / "2026. 11. 24." 같은 머리글을 며칠 전인지로 바꾼다 */
+  function headerDay(l) {
+    if (l === "오늘") return 0;
+    if (l === "어제") return 1;
+    var m = l.match(/^(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?$/);
+    var y, mo, d;
+    if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+    else {
+      m = l.match(/^(\d{1,2})월\s*(\d{1,2})일$/);
+      if (!m) return null;
+      y = new Date().getFullYear(); mo = +m[1]; d = +m[2];
+    }
+    var t = new Date(); t.setHours(0, 0, 0, 0);
+    var diff = Math.round((t - new Date(y, mo - 1, d)) / 86400000);
+    return diff >= 0 ? diff : null;
+  }
+
+  function parseWatch(text) {
+    var lines = String(text).split(/\r?\n/).map(function (l) {
+      return l.replace(/ /g, " ").trim();
+    });
+    var items = [], day = null, cut = false;
+    for (var i = 0; i < lines.length; i++) {
+      var hd = headerDay(lines[i]);
+      if (hd !== null) {
+        day = hd;
+        cut = (day >= WATCH_DAYS);   // 기간을 벗어나면 그 아래는 세지 않는다
+        continue;
+      }
+      if (cut) continue;
+      if (!/조회수|회 시청/.test(lines[i])) continue;
+      // 조회수 줄 바로 위 = 채널명, 그 위 = 제목
+      var ch = "", title = "";
+      for (var j = i - 1; j >= 0 && j >= i - 3; j--) {
+        if (isWatchNoise(lines[j])) continue;
+        if (!ch) { ch = lines[j]; continue; }
+        title = lines[j]; break;
+      }
+      if (ch) items.push({ channel: ch, title: title, day: day });
+    }
+    if (items.length) return items;
+
+    // 조회수 표기가 없는 형태라면 한 줄에 하나씩 적은 채널 목록으로 본다
+    return lines.filter(function (l) { return l && !isWatchNoise(l) && l.length <= 40; })
+                .map(function (l) { return { channel: l, title: "" }; });
+  }
+
+  /* 같은 채널인지 비교하기 위해 공백·대소문자를 지운 열쇠 */
+  function chKey(n) { return String(n).replace(/\s+/g, "").toLowerCase(); }
+
+  /* 구독 목록과 시청 기록을 한데 묶어 정리한다 */
+  function summarizeMix(subNames, watchItems) {
+    subNames = subNames || []; watchItems = watchItems || [];
+
+    var cnt = {}, label = {};
+    watchItems.forEach(function (w) {
+      var k = chKey(w.channel);
+      if (!k) return;
+      cnt[k] = (cnt[k] || 0) + 1;
+      if (!label[k]) label[k] = w.channel;
+    });
+    var watched = Object.keys(cnt).map(function (k) { return { key: k, name: label[k], n: cnt[k] }; })
+      .sort(function (a, b) { return b.n - a.n; });
+
+    var subKey = {};
+    subNames.forEach(function (n) { subKey[chKey(n)] = n; });
+
+    var both = [], watchOnly = [], subOnly = [];
+    watched.forEach(function (w) { (subKey[w.key] ? both : watchOnly).push(w); });
+    subNames.forEach(function (n) { if (!cnt[chKey(n)]) subOnly.push(n); });
+
+    var words = {};
+    watchItems.forEach(function (w) {
+      String(w.title || "").replace(/[^가-힣a-zA-Z0-9 ]/g, " ").split(/\s+/)
+        .forEach(function (x) { if (!isStop(x)) words[x] = (words[x] || 0) + 1; });
+    });
+
+    // 며칠 전까지 들어왔는지(oldestDay)가 "일주일치가 맞나"를 판단하는 기준이다.
+    // 본 날의 수(dayCount)만으로는 띄엄띄엄 본 사람과 덜 스크롤한 사람을 구분할 수 없다.
+    var days = {}, oldest = null;
+    watchItems.forEach(function (w) {
+      if (w.day === null || w.day === undefined) return;
+      days[w.day] = 1;
+      if (oldest === null || w.day > oldest) oldest = w.day;
+    });
+    return {
+      source: "mix",
+      dayCount: Object.keys(days).length,
+      oldestDay: oldest,
+      subs: subNames,
+      subCount: subNames.length,
+      watchCount: watchItems.length,
+      channels: watched.slice(0, 12),
+      channelCount: watched.length,
+      both: both.slice(0, 20),
+      watchOnly: watchOnly.slice(0, 20),
+      subOnly: subOnly.slice(0, 20),
+      bothN: both.length, watchOnlyN: watchOnly.length, subOnlyN: subOnly.length,
+      words: Object.keys(words).map(function (k) { return { name: k, n: words[k] }; })
+             .filter(function (w) { return w.n > 1; })
+             .sort(function (a, b) { return b.n - a.n; }).slice(0, 18)
+    };
+  }
+
   /* ── 화면 ── */
   function barRow(label, n, max, note) {
     var w = max ? Math.round((n / max) * 100) : 0;
@@ -2924,7 +3064,61 @@
     var h = '<div class="dg-report">';
     var subs = s.source === "subs";
 
-    if (subs) {
+    if (s.source === "mix") {
+      h += '<div class="dg-stats">' +
+        '<div class="dg-stat"><b>' + s.watchCount + '</b><span>최근 본 영상</span></div>' +
+        '<div class="dg-stat"><b>' + s.channelCount + '</b><span>실제로 본 채널</span></div>' +
+        '<div class="dg-stat"><b>' + s.subCount + '</b><span>구독 중인 채널</span></div>' +
+        '</div>';
+
+      var span = s.oldestDay;
+      var spanMsg;
+      if (span === null || span === undefined) {
+        spanMsg = '날짜를 알 수 없어 붙여넣은 기록을 모두 셌습니다.';
+      } else if (span >= WATCH_DAYS - 1) {
+        spanMsg = '<b>최근 ' + WATCH_DAYS + '일치</b>가 들어왔습니다. ' +
+                  '(그보다 오래된 기록은 세지 않았어요)';
+      } else {
+        spanMsg = '지금은 <b>' + (span + 1) + '일치</b>만 들어왔어요. ' +
+                  '유튜브는 스크롤한 만큼만 복사되거든요. ' +
+                  '일주일치를 보시려면 더 내린 뒤 다시 해보세요.';
+      }
+      h += '<p class="dg-note" style="margin:14px 0 0">' + spanMsg + '</p>';
+
+      if (s.channels.length) {
+        var mx0 = s.channels[0].n;
+        h += '<h4 class="dg-h">많이 본 채널</h4>' +
+             s.channels.map(function (c) { return barRow(c.name, c.n, mx0, c.n + '회'); }).join('');
+      }
+
+      if (s.subCount) {
+        h += '<h4 class="dg-h">고른 것과 실제로 본 것</h4>' +
+             '<p class="dg-note" style="margin-bottom:14px">구독은 <b>내가 고른 관심</b>이고, 시청 기록은 ' +
+             '<b>실제로 쓴 시간</b>입니다. 둘이 어긋나는 자리가 눈여겨볼 곳이에요.</p>' +
+             '<div class="dg-gap">' +
+               '<div class="dg-gapbox"><b>' + s.bothN + '</b><span>구독하고<br/>보고 있는 채널</span></div>' +
+               '<div class="dg-gapbox"><b>' + s.watchOnlyN + '</b><span>구독 안 하고<br/>보고 있는 채널</span></div>' +
+               '<div class="dg-gapbox"><b>' + s.subOnlyN + '</b><span>구독하고<br/>안 본 채널</span></div>' +
+             '</div>';
+
+        // 아래 목록도 위 상자와 같은 이름, 같은 순서로
+        if (s.both.length) {
+          h += '<h4 class="dg-h">구독하고 보고 있는 채널</h4><div class="dg-words">' +
+            s.both.map(function (c) { return '<span class="dg-word">' + esc(c.name) + '<i>' + c.n + '</i></span>'; }).join('') +
+            '</div>';
+        }
+        if (s.watchOnly.length) {
+          h += '<h4 class="dg-h">구독 안 하고 보고 있는 채널</h4><div class="dg-words">' +
+            s.watchOnly.map(function (c) { return '<span class="dg-word">' + esc(c.name) + '<i>' + c.n + '</i></span>'; }).join('') +
+            '</div>';
+        }
+        if (s.subOnly.length) {
+          h += '<h4 class="dg-h">구독하고 안 본 채널</h4><div class="dg-words">' +
+            s.subOnly.map(function (n) { return '<span class="dg-word">' + esc(n) + '</span>'; }).join('') +
+            '</div>';
+        }
+      }
+    } else if (subs) {
       h += '<div class="dg-stats"><div class="dg-stat" style="grid-column:1/-1">' +
            '<b>' + s.channelCount.toLocaleString() + '</b><span>구독 중인 채널</span></div></div>';
       h += '<h4 class="dg-h">구독 목록</h4><div class="dg-words">' +
@@ -2966,37 +3160,76 @@
     return h.split("{n}").join(user.name) + '</div>';
   }
 
+  var dgStep = null;   // { n: 1|2, subs: [채널명] }
+
+  function dgCard(step, title, link, linkText, steps, placeholder, btns) {
+    var pct = step === 1 ? 50 : 100;
+    return '<div class="q-card">' +
+      '<div class="bg-top"><span>' + step + ' / 2</span></div>' +
+      '<div class="bg-track"><i style="width:' + pct + '%"></i></div>' +
+      '<div class="dg-guide">' +
+        '<h4 class="dg-h" style="margin-top:0">' + title + '</h4>' +
+        '<ol class="dg-steps">' +
+          '<li><a href="' + link + '" target="_blank" rel="noopener">' + linkText + '</a>를 엽니다.</li>' +
+          '<li>' + steps + '</li>' +
+          '<li>아래 칸에 <b>Ctrl+V</b>로 붙여넣습니다. 지저분해도 괜찮아요.</li>' +
+        '</ol>' +
+        '<p class="dg-privacy">붙여넣은 내용은 <b>이 브라우저 안에서만</b> 처리되고, 저장되는 것은 골라낸 채널 이름뿐입니다.</p>' +
+      '</div>' +
+      '<textarea id="dg-text" rows="7" placeholder="' + placeholder + '"></textarea>' +
+      '<div class="form-error" id="dg-perror"></div>' +
+      '<div class="bg-whybtns" style="margin-top:12px">' + btns + '</div>' +
+    '</div>';
+  }
+
   function renderDigital() {
     var today = todayStr();
     var done = getEntries().filter(function (e) { return e.date === today && e.type === "digital"; })[0];
     if (done || (convo && convo.type === "digital")) { renderConvo("digital"); return; }
+    if (!dgStep) dgStep = { n: 1, subs: [] };
 
-    document.getElementById("digital-wrap").innerHTML =
-      '<div class="q-card">' +
-        '<div class="dg-guide">' +
-          '<h4 class="dg-h" style="margin-top:0">구독 목록 가져오기</h4>' +
-          '<ol class="dg-steps">' +
-            '<li><a href="https://www.youtube.com/feed/channels" target="_blank" rel="noopener">youtube.com/feed/channels</a>를 엽니다. (내 구독 목록)</li>' +
-            '<li>끝까지 스크롤한 뒤 <b>Ctrl+A</b>로 전체 선택, <b>Ctrl+C</b>로 복사합니다.</li>' +
-            '<li>아래 칸에 <b>Ctrl+V</b>로 붙여넣습니다. 지저분해도 괜찮아요, 채널 이름만 골라냅니다.</li>' +
-          '</ol>' +
-          '<p class="dg-privacy">붙여넣은 내용은 <b>이 브라우저 안에서만</b> 처리되고, 저장되는 것은 골라낸 채널 이름뿐입니다.</p>' +
-        '</div>' +
-        '<textarea id="dg-text" rows="7" placeholder="여기에 붙여넣으세요. 채널 이름을 한 줄에 하나씩 직접 적으셔도 됩니다."></textarea>' +
-        '<div class="form-error" id="dg-perror"></div>' +
-        '<button class="btn-block" id="dg-run" style="margin-top:12px">정리해서 보기</button>' +
-      '</div>';
+    var wrap = document.getElementById("digital-wrap");
+    if (dgStep.n === 1) {
+      wrap.innerHTML = dgCard(1, "먼저, 구독 목록부터",
+        "https://www.youtube.com/feed/channels", "youtube.com/feed/channels",
+        "끝까지 스크롤한 뒤 <b>Ctrl+A</b>로 전체 선택, <b>Ctrl+C</b>로 복사합니다.",
+        "여기에 붙여넣으세요. 채널 이름을 한 줄에 하나씩 적으셔도 됩니다.",
+        '<button class="btn-block" id="dg-next">다음</button>');
+      document.getElementById("dg-next").addEventListener("click", function () {
+        var names = parseSubs(document.getElementById("dg-text").value);
+        if (names.length < 2) {
+          showErr("dg-perror", "채널 이름을 찾지 못했습니다. 구독 목록 페이지를 전체 복사하시거나, 한 줄에 하나씩 적어주세요.");
+          return;
+        }
+        hideErr("dg-perror");
+        dgStep = { n: 2, subs: names };
+        renderDigital();
+      });
+      return;
+    }
 
+    wrap.innerHTML = dgCard(2, "이번엔 시청 기록이요",
+      "https://www.youtube.com/feed/history", "youtube.com/feed/history",
+      "<b>최근 일주일</b>이 나올 만큼 스크롤한 뒤 <b>Ctrl+A</b> → <b>Ctrl+C</b>로 복사합니다. 더 내려도 7일까지만 셉니다.",
+      "여기에 붙여넣으세요. 최근 일주일치면 충분해요.",
+      '<button class="btn-block sub" id="dg-skip">건너뛰기</button>' +
+      '<button class="btn-block" id="dg-run">결과 보기</button>');
+
+    document.getElementById("dg-skip").addEventListener("click", function () {
+      pendingDigital = summarizeSubs(dgStep.subs);
+      dgStep = null;
+      startConvo("digital"); renderConvo("digital");
+    });
     document.getElementById("dg-run").addEventListener("click", function () {
-      var names = parseSubs(document.getElementById("dg-text").value);
-      if (names.length < 2) {
-        showErr("dg-perror", "채널 이름을 찾지 못했습니다. 구독 목록 페이지를 전체 복사하시거나, 채널 이름을 한 줄에 하나씩 적어주세요.");
+      var items = parseWatch(document.getElementById("dg-text").value);
+      if (items.length < 2) {
+        showErr("dg-perror", "시청 기록을 찾지 못했습니다. 시청 기록 페이지를 전체 복사해 주세요. 건너뛰셔도 됩니다.");
         return;
       }
       hideErr("dg-perror");
-      pendingDigital = summarizeSubs(names);
-      startConvo("digital");
-      renderConvo("digital");
+      pendingDigital = summarizeMix(dgStep.subs, items);
+      dgStep = null;
+      startConvo("digital"); renderConvo("digital");
     });
   }
 
