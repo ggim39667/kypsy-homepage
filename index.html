@@ -3927,14 +3927,6 @@
         }).join("");
     }
 
-    if (d.once.length) {
-      h += '<h4 class="bg-h">한 번만 만난 것</h4>' +
-        '<p class="bg-sub">아직 한 번씩만 물어본 ' + d.once.length + '개입니다. 다시 나오면 견줄 수 있어요.</p>' +
-        '<div class="bg-chips">' + d.once.map(function (x) {
-          return '<span class="bg-chip">' + esc(balDesc(x.id, x.now)) + '</span>';
-        }).join("") + '</div>';
-    }
-
     if (d.steady.length) {
       h += '<p class="dg-caution">같은 쪽을 여러 번 골랐다는 것은 ' + esc(user.name) +
         '님이 그런 사람이라는 증명이 아니라, 그 질문에 대한 답이 흔들리지 않았다는 뜻입니다.</p>';
