@@ -891,27 +891,6 @@
       </div>
     </div>
   </div>
-
-  <div class="section soft" style="padding-top:44px;">
-    <div class="container">
-      <div class="panel-row">
-        <div class="panel">
-          <div class="section-head">
-            <h2>최근 기록</h2>
-            <button class="more-link" data-nav="records">전체보기 →</button>
-          </div>
-          <div id="home-recent"></div>
-        </div>
-        <div class="panel">
-          <div class="section-head">
-            <h2>공지사항</h2>
-            <button class="more-link" data-nav="notice">더보기 →</button>
-          </div>
-          <div id="home-notice"></div>
-        </div>
-      </div>
-    </div>
-  </div>
 </section>
 
 <!-- ══ 마음결이란 ══ -->
@@ -2287,23 +2266,7 @@
   }
 
   /* ═══ 홈 ═══ */
-  function renderHome() {
-    var box = document.getElementById("home-recent");
-    if (!user) {
-      box.innerHTML = '<div class="empty">로그인하시면 최근 기록이 표시됩니다.</div>';
-    } else {
-      var es = getEntries().slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; }).slice(0, 3);
-      box.innerHTML = streakHtml() + (es.length
-        ? es.map(function (e) {
-            return '<div class="list-row clickable" data-nav="records"><span class="date">' + fmtDate(e.date) +
-                   '</span><span class="txt">' + esc(e.prompt || e.questionText || '') + '</span><span class="arrow">→</span></div>';
-          }).join("")
-        : '<div class="empty">아직 기록이 없습니다. 오늘의 질문부터 시작해보세요.</div>');
-    }
-    document.getElementById("home-notice").innerHTML = NOTICES.map(function (n) {
-      return '<div class="list-row"><span class="txt">' + n.t + '</span><span class="date" style="width:auto">' + n.d + '</span></div>';
-    }).join("");
-  }
+  function renderHome() { /* 홈은 고정된 안내만 보여준다 */ }
 
   function renderNotice() {
     document.getElementById("notice-list").innerHTML = NOTICES.map(function (n) {
@@ -4320,7 +4283,7 @@
         '<li>답이 잘 안 나오는 날엔 <b>쉬어가기</b>로. 하루에 하나면 충분합니다.</li>' +
         '</ul>' +
         '<h3>D+ 는 무엇인가요</h3>' +
-        '<p>홈과 나의 기록에 보이는 <b>D+숫자</b>는 하루도 빠짐없이 기록한 날수입니다. ' +
+        '<p>나의 기록에 보이는 <b>D+숫자</b>는 하루도 빠짐없이 기록한 날수입니다. ' +
         '그날 <b>기록 하나만 남기면</b> 채워집니다.</p>' +
         '<p>하루를 건너뛰면 D+는 0으로 돌아가고, 다시 기록하는 날 <b>D+1</b>부터 시작합니다.</p>' +
         '<p>다만 이 숫자가 기록의 가치를 정하지는 않습니다. ' +
