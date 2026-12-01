@@ -425,6 +425,18 @@
   .bg-lead { font-size: 15px; line-height: 1.8; color: var(--ink-mid); margin: 0 0 16px; }
   .bg-rules { margin: 0 0 18px; padding-left: 20px; font-size: 13.5px; line-height: 1.9; color: var(--ink-soft); }
   .bg-prev { font-size: 13px; color: var(--primary); margin: 0 0 18px; }
+  .bg-prev-n { display: inline-block; margin-left: 7px; background: var(--bg-soft); color: var(--primary);
+    border-radius: 999px; padding: 2px 9px; font-size: 12.5px; font-weight: 700; }
+  .bg-hmeta { font-size: 13px; line-height: 1.8; color: var(--ink-soft); margin: 0 0 18px; }
+  .bg-trail { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+  .bg-trail span { font-size: 11.5px; color: var(--ink-soft); background: var(--bg-soft);
+    border-radius: 999px; padding: 2px 8px; }
+  .bg-trail span.on { background: #ece9fb; color: var(--primary); font-weight: 600; }
+  .bg-hrow { border-bottom: 1px solid var(--line); padding: 11px 0; }
+  .bg-hrow:last-child { border-bottom: 0; }
+  .bg-hrow .ttl { font-size: 14.5px; line-height: 1.6; color: var(--ink); font-weight: 600; word-break: keep-all; }
+  .bg-hrow .sub { font-size: 12.5px; color: var(--ink-soft); margin-top: 3px; }
+  .bg-empty { font-size: 13.5px; line-height: 1.85; color: var(--ink-soft); margin: 0 0 4px; }
   .bg-top { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; color: var(--ink-soft); margin-bottom: 9px; }
   .bg-warm { background: var(--bg-soft); border-radius: 999px; padding: 3px 10px; font-size: 11.5px; }
   .bg-track { height: 4px; background: var(--line); border-radius: 999px; overflow: hidden; margin-bottom: 30px; }
@@ -3692,11 +3704,13 @@
     var wrap = document.getElementById("balance-wrap");
     if (!bal) { wrap.innerHTML = balanceIntro(); bindBalIntro(); return; }
     if (bal.showResult) { wrap.innerHTML = balanceResult(bal.showResult); bindBalResult(); return; }
+    if (bal.showHistory) { wrap.innerHTML = balanceHistory(); bindBalHistory(); return; }
     if (bal.i < bal.items.length) { wrap.innerHTML = balanceQuestion(); bindBalQuestion(); return; }
     finishBalance();
   }
 
   function balanceIntro() {
+    var n = allBalanceEntries().length;
     return '<div class="q-card">' +
       '<p class="bg-lead">두 가지 중 더 <b>나에게 가까운 쪽</b>을 고르면 됩니다. ' +
       '정답은 없고, ' + ROUND + '문항에 2분쯤 걸려요.</p>' +
@@ -3707,13 +3721,18 @@
         '<li>다시 해볼수록 <b>늘 같은 쪽을 고르는 것</b>이 무엇인지 쌓입니다.</li>' +
       '</ul>' +
       '<button class="btn-block" id="bg-start">시작하기</button>' +
+      (n ? '<button class="btn-block sub" id="bg-hist">이전 기록 보기'
+            + '<span class="bg-prev-n">' + n + '회</span></button>' : '') +
     '</div>';
   }
   function bindBalIntro() {
     document.getElementById("bg-start").addEventListener("click", function () {
       bal = newRound(); renderBalance();
     });
-
+    var hb = document.getElementById("bg-hist");
+    if (hb) hb.addEventListener("click", function () {
+      bal = { showHistory: true }; renderBalance();
+    });
   }
 
   function balanceQuestion() {
@@ -3803,6 +3822,133 @@
       if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); go(true); }
     });
     why.focus();
+  }
+
+  /* 지금까지의 모든 회차를 문항별로 합친다 */
+  function balanceHistoryData() {
+    var es = allBalanceEntries();
+    var trails = {};
+    es.forEach(function (e) {
+      var ans = e.balance || {};
+      Object.keys(ans).forEach(function (id) {
+        if (!byId(id)) return;
+        var v = ans[id];
+        if (v !== "a" && v !== "b" && v !== "?") return;
+        (trails[id] = trails[id] || []).push({ v: v, date: e.date });
+      });
+    });
+    var steady = [], moved = [], once = [], open = [];
+    Object.keys(trails).forEach(function (id) {
+      var tr = trails[id];
+      var last = tr[tr.length - 1];
+      var picks = tr.filter(function (x) { return x.v !== "?"; });
+      if (last.v === "?") { open.push({ id: id, trail: tr }); return; }
+      if (picks.length < 2) { once.push({ id: id, trail: tr, now: last.v }); return; }
+      var same = picks.every(function (x) { return x.v === picks[0].v; });
+      (same ? steady : moved).push({ id: id, trail: tr, n: picks.length, now: last.v });
+    });
+    steady.sort(function (x, y) { return y.n - x.n; });
+    moved.sort(function (x, y) { return y.trail.length - x.trail.length; });
+    return {
+      rounds: es.length,
+      first: es.length ? es[0].date : null,
+      last: es.length ? es[es.length - 1].date : null,
+      total: Object.keys(trails).length,
+      steady: steady, moved: moved, once: once, open: open
+    };
+  }
+
+  function trailHtml(tr) {
+    return '<div class="bg-trail">' + tr.map(function (x, i) {
+      var lab = x.v === "?" ? "아직" : "";
+      return '<span class="' + (i === tr.length - 1 ? "on" : "") + '">'
+        + esc(fmtDate(x.date)) + (lab ? " · " + lab : "") + '</span>';
+    }).join("") + '</div>';
+  }
+
+  /* 이전 기록 — 회차를 새로 돌리지 않고도 누적된 것을 본다 */
+  function balanceHistory() {
+    var d = balanceHistoryData();
+    var h = '<div class="q-card">';
+
+    if (!d.rounds) {
+      h += sayHtml(user.name + "님, 아직 기록이 없어요.") +
+        '<p class="bg-empty">한 번 해보시면 여기에 쌓입니다. 두 번째부터 "늘 같은 쪽을 고르는 것"이 보여요.</p>';
+      return h + '<button class="btn-block" id="bg-hback">돌아가기</button></div>';
+    }
+
+    var rep = d.steady.length + d.moved.length;
+    h += sayHtml(d.rounds === 1
+      ? user.name + "님, 지금까지 한 번 해보셨어요."
+      : user.name + "님, 지금까지 " + d.rounds + "번 해보셨어요. 겹쳐서 나온 문항을 견줘볼게요.");
+
+    h += '<p class="bg-hmeta">' + esc(fmtDate(d.first)) +
+      (d.last !== d.first ? " ~ " + esc(fmtDate(d.last)) : "") +
+      ' · 만난 문항 <b>' + d.total + '</b>개 / 전체 ' + BALANCE.length + '개</p>';
+
+    if (rep) {
+      h += '<div class="bg-score"><b>' + d.steady.length + '</b><span>개는 물을 때마다 같은 쪽이었어요'
+        + ' (두 번 이상 만난 ' + rep + '개 중)</span></div>';
+    } else {
+      h += '<p class="bg-empty">아직 두 번 이상 나온 문항이 없습니다. 문항은 ' + BALANCE.length +
+        '개 중에서 매번 다르게 뽑히니, 몇 번 더 해보시면 겹치기 시작해요.</p>';
+    }
+
+    if (d.steady.length) {
+      h += '<h4 class="bg-h">늘 같았던 것</h4>' +
+        '<p class="bg-sub">여러 번 물었는데 매번 같은 쪽이었습니다. 지금 ' + esc(user.name) +
+        '님의 단단한 부분이에요.</p>' +
+        '<div class="bg-chips">' + d.steady.map(function (x) {
+          return '<span class="bg-chip keep">' + esc(balDesc(x.id, x.now)) +
+                 '<i>' + x.n + '회</i></span>';
+        }).join("") + '</div>';
+    }
+
+    if (d.moved.length) {
+      h += '<h4 class="bg-h">달라진 적이 있는 것</h4>' +
+        '<p class="bg-sub">마음이 바뀐 것일 수도, 그날의 기분일 수도 있습니다. 어느 쪽이든 틀린 게 아니에요. ' +
+        '여기가 지금 가장 들여다볼 만한 자리입니다.</p>' +
+        d.moved.map(function (x) {
+          var q = byId(x.id);
+          var seq = x.trail.map(function (t) { return balLabel(q, t.v); }).join(" → ");
+          return '<div class="bg-hrow"><div class="ttl">' + esc(q.q) + '</div>' +
+                 '<div class="sub">' + esc(seq) + '</div>' + trailHtml(x.trail) + '</div>';
+        }).join("");
+    }
+
+    if (d.open.length) {
+      h += '<h4 class="bg-h">아직 정하지 않은 것</h4>' +
+        '<p class="bg-sub">가장 마지막에 "아직 모르겠다"로 두신 문항입니다. 비워둔 것도 지금의 ' +
+        esc(user.name) + '님이에요.</p>' +
+        d.open.map(function (x) {
+          var q = byId(x.id);
+          return '<div class="bg-hrow"><div class="ttl">' + esc(q.q) + '</div>' +
+                 '<div class="sub">' + esc(q.a) + ' / ' + esc(q.b) + '</div></div>';
+        }).join("");
+    }
+
+    if (d.once.length) {
+      h += '<h4 class="bg-h">한 번만 만난 것</h4>' +
+        '<p class="bg-sub">아직 한 번씩만 물어본 ' + d.once.length + '개입니다. 다시 나오면 견줄 수 있어요.</p>' +
+        '<div class="bg-chips">' + d.once.map(function (x) {
+          return '<span class="bg-chip">' + esc(balDesc(x.id, x.now)) + '</span>';
+        }).join("") + '</div>';
+    }
+
+    if (d.steady.length) {
+      h += '<p class="dg-caution">같은 쪽을 여러 번 골랐다는 것은 ' + esc(user.name) +
+        '님이 그런 사람이라는 증명이 아니라, 그 질문에 대한 답이 흔들리지 않았다는 뜻입니다.</p>';
+    }
+    h += '<button class="btn-block" id="bg-hstart" style="margin-top:16px">한 번 더 해보기</button>' +
+      '<button class="btn-block sub" id="bg-hback">돌아가기</button>';
+    return h + '</div>';
+  }
+
+  function bindBalHistory() {
+    var b1 = document.getElementById("bg-hstart");
+    if (b1) b1.addEventListener("click", function () { bal = newRound(); renderBalance(); });
+    var b2 = document.getElementById("bg-hback");
+    if (b2) b2.addEventListener("click", function () { bal = null; renderBalance(); });
   }
 
   function finishBalance() {
