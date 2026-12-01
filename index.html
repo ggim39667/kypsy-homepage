@@ -3091,126 +3091,7 @@
     return h.split("{n}").join(user.name) + '</div>';
   }
 
-  var dgStep = null;   // { n: 1|2, subs: [채널명] } 또는 { hist: 1 }
-
-  function allDigitalEntries() {
-    return getEntries().filter(function (e) { return e.type === "digital" && e.digital; })
-      .sort(function (x, y) { return (x.createdAt || 0) - (y.createdAt || 0); });
-  }
-
-  var DG_LABEL = {
-    both:      "구독하고 보고 있는 채널",
-    watchOnly: "구독 안 하고 보고 있는 채널",
-    subOnly:   "구독하고 안 본 채널"
-  };
-
-  /* 회차마다 채널이 어느 칸에 있었는지를 모은다.
-     건너뛰기로 구독 목록만 낸 회차(source "subs")는 비교할 짝이 없어 세지 않는다. */
-  function digitalHistoryData() {
-    var es = allDigitalEntries();
-    var mix = es.filter(function (e) { return e.digital.source === "mix"; });
-    var trails = {};
-    mix.forEach(function (e) {
-      var d = e.digital;
-      function put(name, cat) {
-        var k = chKey(name);
-        if (!k) return;
-        (trails[k] = trails[k] || []).push({ cat: cat, date: e.date, name: name });
-      }
-      (d.both || []).forEach(function (c) { put(c.name, "both"); });
-      (d.watchOnly || []).forEach(function (c) { put(c.name, "watchOnly"); });
-      (d.subOnly || []).forEach(function (n) { put(n, "subOnly"); });
-    });
-    var steady = { both: [], watchOnly: [], subOnly: [] }, moved = [];
-    Object.keys(trails).forEach(function (k) {
-      var tr = trails[k];
-      if (tr.length < 2) return;   // 한 번만 나온 채널은 견줄 게 없다
-      var name = tr[tr.length - 1].name;
-      var same = tr.every(function (x) { return x.cat === tr[0].cat; });
-      if (same) steady[tr[0].cat].push({ name: name, n: tr.length });
-      else moved.push({ name: name, trail: tr });
-    });
-    ["both", "watchOnly", "subOnly"].forEach(function (c) {
-      steady[c].sort(function (x, y) { return y.n - x.n; });
-    });
-    return {
-      rounds: es.length, mixRounds: mix.length,
-      first: es.length ? es[0].date : null,
-      last: es.length ? es[es.length - 1].date : null,
-      steady: steady, moved: moved,
-      steadyN: steady.both.length + steady.watchOnly.length + steady.subOnly.length
-    };
-  }
-
-  /* 이전 기록 — 회차를 새로 하지 않고도 누적된 것을 본다 */
-  function digitalHistory() {
-    var d = digitalHistoryData();
-    var h = '<div class="q-card">';
-
-    if (!d.rounds) {
-      h += sayHtml(user.name + "님, 아직 기록이 없어요.") +
-        '<p class="bg-empty">한 번 해보시면 여기에 쌓입니다.</p>';
-      return h + '<button class="btn-block" id="dg-hback">돌아가기</button></div>';
-    }
-
-    h += sayHtml(d.mixRounds >= 2
-      ? user.name + "님, 지금까지 " + d.rounds + "번 해보셨어요. 겹쳐서 나온 채널을 견줘볼게요."
-      : d.rounds === 1
-        ? user.name + "님, 지금까지 한 번 해보셨어요."
-        : user.name + "님, 지금까지 " + d.rounds + "번 해보셨어요.");
-
-    h += '<p class="bg-hmeta">' + esc(fmtDate(d.first)) +
-      (d.last !== d.first ? " ~ " + esc(fmtDate(d.last)) : "") +
-      (d.mixRounds < d.rounds
-        ? ' · 시청 기록까지 낸 회차 <b>' + d.mixRounds + '</b>번'
-        : "") + '</p>';
-
-    if (d.mixRounds < 2) {
-      h += '<p class="bg-empty">견주려면 <b>시청 기록까지</b> 낸 회차가 두 번은 있어야 합니다. ' +
-        '구독 목록만 내신 회차는 어느 칸에 있었는지를 알 수 없어서 세지 않았어요.</p>';
-    } else {
-      var rep2 = d.steadyN + d.moved.length;
-      h += '<div class="bg-score"><b>' + d.steadyN + '</b><span>개 채널은 볼 때마다 같은 칸에 있었어요'
-        + ' (두 번 이상 나온 ' + rep2 + '개 중)</span></div>';
-
-      ["both", "watchOnly", "subOnly"].forEach(function (c) {
-        var g = d.steady[c];
-        if (!g.length) return;
-        h += '<h4 class="bg-h">늘 ' + DG_LABEL[c] + '</h4>' +
-          '<div class="bg-chips">' + g.map(function (x) {
-            return '<span class="bg-chip keep">' + esc(x.name) + '<i>' + x.n + '회</i></span>';
-          }).join("") + '</div>';
-      });
-
-      if (d.moved.length) {
-        h += '<h4 class="bg-h">칸이 바뀐 채널</h4>' +
-          '<p class="bg-sub">관심이 옮겨간 자리입니다. 구독만 해두던 곳을 보기 시작했거나, ' +
-          '늘 보던 곳을 안 보게 되었거나요.</p>' +
-          d.moved.map(function (x) {
-            var seq = x.trail.map(function (t) { return DG_LABEL[t.cat]; }).join(" → ");
-            return '<div class="bg-hrow"><div class="ttl">' + esc(x.name) + '</div>' +
-                   '<div class="sub">' + esc(seq) + '</div>' +
-                   '<div class="bg-trail">' + x.trail.map(function (t, i) {
-                     return '<span class="' + (i === x.trail.length - 1 ? "on" : "") + '">' +
-                            esc(fmtDate(t.date)) + '</span>';
-                   }).join("") + '</div></div>';
-          }).join("");
-      }
-    }
-
-    h += '<p class="dg-caution">같은 칸에 계속 있었다는 것은 ' + esc(user.name) +
-      '님이 그런 사람이라는 뜻이 아니라, 그 채널에 쓰는 시간이 흔들리지 않았다는 뜻입니다.</p>' +
-      '<button class="btn-block" id="dg-hstart" style="margin-top:16px">한 번 더 해보기</button>' +
-      '<button class="btn-block sub" id="dg-hback">돌아가기</button>';
-    return h + '</div>';
-  }
-
-  function bindDgHistory() {
-    var b1 = document.getElementById("dg-hstart");
-    if (b1) b1.addEventListener("click", function () { dgStep = null; renderDigital(); });
-    var b2 = document.getElementById("dg-hback");
-    if (b2) b2.addEventListener("click", function () { dgStep = null; renderDigital(); });
-  }
+  var dgStep = null;   // { n: 1|2, subs: [채널명] }
 
   function dgCard(step, title, link, linkText, steps, placeholder, btns) {
     var pct = step === 1 ? 50 : 100;
@@ -3239,20 +3120,12 @@
     if (!dgStep) dgStep = { n: 1, subs: [] };
 
     var wrap = document.getElementById("digital-wrap");
-    if (dgStep.hist) { wrap.innerHTML = digitalHistory(); bindDgHistory(); return; }
     if (dgStep.n === 1) {
-      var past = allDigitalEntries().length;
       wrap.innerHTML = dgCard(1, "먼저, 구독 목록부터",
         "https://www.youtube.com/feed/channels", "youtube.com/feed/channels",
         "끝까지 스크롤한 뒤 <b>Ctrl+A</b>로 전체 선택, <b>Ctrl+C</b>로 복사합니다.",
         "여기에 붙여넣으세요. 채널 이름을 한 줄에 하나씩 적으셔도 됩니다.",
-        '<button class="btn-block" id="dg-next">다음</button>' +
-        (past ? '<button class="btn-block sub" id="dg-hist">이전 기록 보기'
-                + '<span class="bg-prev-n">' + past + '회</span></button>' : ''));
-      var hb = document.getElementById("dg-hist");
-      if (hb) hb.addEventListener("click", function () {
-        dgStep = { hist: 1 }; renderDigital();
-      });
+        '<button class="btn-block" id="dg-next">다음</button>');
       document.getElementById("dg-next").addEventListener("click", function () {
         var names = parseSubs(document.getElementById("dg-text").value);
         if (names.length < 2) {
