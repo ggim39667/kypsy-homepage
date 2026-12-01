@@ -3906,8 +3906,7 @@
 
     if (d.moved.length) {
       h += '<h4 class="bg-h">달라진 적이 있는 것</h4>' +
-        '<p class="bg-sub">마음이 바뀐 것일 수도, 그날의 기분일 수도 있습니다. 어느 쪽이든 틀린 게 아니에요. ' +
-        '여기가 지금 가장 들여다볼 만한 자리입니다.</p>' +
+        '<p class="bg-sub">마음이 바뀐 것일 수도, 그날의 기분일 수도 있습니다. 어느 쪽이든 틀린 게 아니에요.</p>' +
         d.moved.map(function (x) {
           var q = byId(x.id);
           var seq = x.trail.map(function (t) { return balLabel(q, t.v); }).join(" → ");
