@@ -3272,11 +3272,7 @@
         "https://www.youtube.com/feed/channels", "youtube.com/feed/channels",
         "끝까지 스크롤한 뒤 <b>Ctrl+A</b>로 전체 선택, <b>Ctrl+C</b>로 복사합니다.",
         "여기에 붙여넣으세요. 채널 이름을 한 줄에 하나씩 적으셔도 됩니다.",
-        '<button class="btn-block" id="dg-next">다음</button>' +
-        '<button class="btn-block sub" id="dg-back1">돌아가기</button>');
-      document.getElementById("dg-back1").addEventListener("click", function () {
-        dgStep = null; renderDigital();
-      });
+        '<button class="btn-block" id="dg-next">다음</button>');
       document.getElementById("dg-next").addEventListener("click", function () {
         var names = parseSubs(document.getElementById("dg-text").value);
         if (names.length < 2) {
