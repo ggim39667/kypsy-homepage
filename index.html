@@ -1354,6 +1354,9 @@
 
   /* ═══ 상수 ═══ */
   var TURNS = 3;   // 결이와 주고받는 횟수
+  /* 기록으로 나를 알기는 고정된 두 질문으로 끝낸다 — 회차끼리 견주려고 고정했으므로
+     세 번째를 수준별로 더 붙이면 다시 회차마다 달라진다. */
+  function turnsFor(type) { return type === "digital" ? 2 : TURNS; }
 
   /* ══════════════════════════════════════════════════════════
      메일 발송 설정 (EmailJS)
@@ -2565,7 +2568,7 @@
               micButtonHtml(type) +
               '<div class="form-error" id="ans-error-' + type + '"></div>' +
               '<button class="btn-block" id="btn-send-' + type + '" style="margin-top:12px;">' +
-              (done2 >= TURNS - 1 ? "마무리하기" : "보내기") + '</button>';
+              (done2 >= turnsFor(type) - 1 ? "마무리하기" : "보내기") + '</button>';
     }
     html += '</div>';
 
@@ -2588,7 +2591,7 @@
     // 되묻는 말은 턴으로 세지 않는다
     var done = convo.turns.filter(function (t) { return !t.aside; }).length;
 
-    if (!aside && done >= TURNS) {
+    if (!aside && done >= turnsFor(type)) {
       finishConvo(type);
     } else {
       convo.pending = followUp(txt, done, aside);
