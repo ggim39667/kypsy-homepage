@@ -4047,6 +4047,13 @@
     target.movedAns[id] = v;
     saveEntries(es); pushEntry(target);
   }
+  function clearMovedAns(id) {
+    var es = getEntries(), target = latestBalanceIn(es);
+    if (!target || !target.movedAns) return;
+    delete target.movedAns[id];
+    if (target.movedWhy) delete target.movedWhy[id];
+    saveEntries(es); pushEntry(target);
+  }
   function saveMovedWhy(id, text) {
     var es = getEntries(), target = latestBalanceIn(es);
     if (!target) return;
@@ -4071,6 +4078,7 @@
         '<div class="pick2" style="margin-top:8px">' +
         '<button data-mw="' + id + '" data-act="save">적기</button>' +
         '<button data-mw="' + id + '" data-act="skip">건너뛰기</button>' +
+        '<button data-mw="' + id + '" data-act="back">이전으로 가기</button>' +
         '</div></div>';
     }
     return '<div class="bg-mq">' +
@@ -4095,8 +4103,10 @@
       }
       var wid = b.getAttribute("data-mw");
       if (wid) {
+        var act = b.getAttribute("data-act");
+        if (act === "back") { clearMovedAns(wid); renderBalance(); return; }
         var ta = document.getElementById("mw-" + wid);
-        var txt = (b.getAttribute("data-act") === "skip" || !ta) ? "" : ta.value;
+        var txt = (act === "skip" || !ta) ? "" : ta.value;
         saveMovedWhy(wid, txt);
         renderBalance();
       }
