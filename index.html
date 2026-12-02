@@ -2830,14 +2830,63 @@
   var pendingDigital = null;   // 분석 결과 (대화 시작 전 임시 보관)
 
   /* '자주 나온 말'을 셀 때 걸러낼 흔한 낱말 */
-  var STOPW = ("the a of and to in for on with my your this that i it is are was "
-    + "공식 공개 영상 동영상 라이브 풀버전 full official video mv shorts ep part "
+  var STOPW = ("the a an of and to in for on at by with from into over under "
+    + "my your his her our their this that these those it its is are was were be "
+    + "do does did not no yes you we they he she who what when where why how "
+    + "공식 공개 영상 동영상 라이브 풀버전 full official video vid mv shorts ep part pt "
     + "그리고 하지만 그래서 너무 진짜 완전 오늘 하는 했던 합니다 입니다 있는 없는 "
-    + "feat prod remix cover ver 주의 최초 역대 리뷰 모음 편").split(/\s+/);
+    + "feat ft prod remix cover ver vol 주의 최초 역대 리뷰 모음 편 화 회 기 "
+    + "클립 선공개 미리보기 다시보기 하이라이트 모아보기 몰아보기").split(/\s+/);
   function isStop(w) {
     if (!w || w.length < 2) return true;
     if (/^\d+$/.test(w)) return true;
     return STOPW.indexOf(w.toLowerCase()) > -1;
+  }
+
+  /* 제목에서 자주 나온 말을 센다.
+     "꿈꾸던 어른이 되었나요" 처럼 늘 붙어 다니는 말은 쪼개면 뜻이 사라지므로,
+     이어진 말의 횟수가 낱말 각각의 횟수와 같으면 한 덩어리로 합친다. */
+  function countPhrases(texts) {
+    var uni = {}, multi = {}, inside = {};
+    texts.forEach(function (t) {
+      /* 불용어에서 끊어 "이어진 토막"들로 나눈다 */
+      var runs = [], cur = [];
+      String(t || "").replace(/[^가-힣a-zA-Z0-9 ]/g, " ").split(/\s+/).forEach(function (w) {
+        if (isStop(w)) { if (cur.length) { runs.push(cur); cur = []; } }
+        else cur.push(w);
+      });
+      if (cur.length) runs.push(cur);
+
+      runs.forEach(function (r) {
+        r.forEach(function (w) { uni[w] = (uni[w] || 0) + 1; });
+        for (var len = 2; len <= 4; len++) {
+          for (var i = 0; i + len <= r.length; i++) {
+            var key = r.slice(i, i + len).join(" ");
+            multi[key] = (multi[key] || 0) + 1;
+          }
+        }
+      });
+    });
+
+    /* 긴 덩어리부터 — 구성 낱말이 전부 같은 횟수면 그 낱말들을 흡수한다 */
+    var keys = Object.keys(multi).sort(function (a, b) {
+      return b.split(" ").length - a.split(" ").length;
+    });
+    var out = {};
+    keys.forEach(function (k) {
+      var n = multi[k];
+      if (n < 2) return;
+      var ws = k.split(" ");
+      var absorbed = ws.every(function (w) { return !inside[w] && uni[w] === n; });
+      if (!absorbed) return;
+      ws.forEach(function (w) { inside[w] = 1; });
+      out[k] = n;
+    });
+    Object.keys(uni).forEach(function (w) {
+      if (!inside[w] && uni[w] > 1) out[w] = uni[w];
+    });
+    return Object.keys(out).map(function (k) { return { name: k, n: out[k] }; })
+      .sort(function (a, b) { return b.n - a.n; }).slice(0, 18);
   }
 
   /* ── 붙여넣기: 유튜브 구독 목록 ──
@@ -2885,19 +2934,12 @@
   }
 
   function summarizeSubs(names) {
-    var words = {};
-    names.forEach(function (n) {
-      String(n).replace(/[^가-힣a-zA-Z0-9 ]/g, " ").split(/\s+/)
-        .forEach(function (w) { if (!isStop(w)) words[w] = (words[w] || 0) + 1; });
-    });
     return {
       source: "subs",
       total: names.length,
       channelCount: names.length,
       channels: names.map(function (n) { return { name: n, n: 1 }; }),
-      words: Object.keys(words).map(function (k) { return { name: k, n: words[k] }; })
-             .filter(function (w) { return w.n > 1; })
-             .sort(function (a, b) { return b.n - a.n; }).slice(0, 18)
+      words: countPhrases(names)
     };
   }
 
@@ -3013,12 +3055,6 @@
     watched.forEach(function (w) { (subKey[w.key] ? both : watchOnly).push(w); });
     subNames.forEach(function (n) { if (!cnt[chKey(n)]) subOnly.push(n); });
 
-    var words = {};
-    watchItems.forEach(function (w) {
-      String(w.title || "").replace(/[^가-힣a-zA-Z0-9 ]/g, " ").split(/\s+/)
-        .forEach(function (x) { if (!isStop(x)) words[x] = (words[x] || 0) + 1; });
-    });
-
     // 며칠 전까지 들어왔는지(oldestDay)가 "일주일치가 맞나"를 판단하는 기준이다.
     // 본 날의 수(dayCount)만으로는 띄엄띄엄 본 사람과 덜 스크롤한 사람을 구분할 수 없다.
     var days = {}, oldest = null;
@@ -3040,9 +3076,7 @@
       watchOnly: watchOnly.slice(0, 20),
       subOnly: subOnly.slice(0, 20),
       bothN: both.length, watchOnlyN: watchOnly.length, subOnlyN: subOnly.length,
-      words: Object.keys(words).map(function (k) { return { name: k, n: words[k] }; })
-             .filter(function (w) { return w.n > 1; })
-             .sort(function (a, b) { return b.n - a.n; }).slice(0, 18)
+      words: countPhrases(watchItems.map(function (w) { return w.title; }))
     };
   }
 
