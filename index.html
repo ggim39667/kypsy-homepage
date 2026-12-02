@@ -3014,40 +3014,55 @@
     return diff >= 0 ? diff : null;
   }
 
+  /* 시청 기록 한 덩어리는 보통 [재생시간 / 제목 / 채널 / 조회수] 순서지만,
+     쇼츠·라이브처럼 재생 시간이 없는 것도 섞인다. 한쪽 기준만 쓰면 나머지를
+     통째로 놓치므로, 재생 시간으로 한 번 훑고 남은 조회수 줄을 다시 훑는다. */
   function parseWatch(text) {
     var lines = String(text).split(/\r?\n/).map(function (l) {
-      return l.replace(/ /g, " ").trim();
+      return l.replace(/\u00a0/g, " ").trim();
     });
-    /* 한 덩어리는 보통 [재생시간 / 제목 / 채널 / 조회수] 순서다.
-       재생 시간을 기준점으로 삼으면 조회수 표기 언어가 달라도 걸린다.
-       재생 시간이 없는 형태를 위해 조회수 기준도 남겨둔다. */
-    function scan(isAnchor, below) {
-      var out = [], day = null, cut = false;
-      for (var i = 0; i < lines.length; i++) {
-        var hd = headerDay(lines[i]);
-        if (hd !== null) { day = hd; cut = (day >= WATCH_DAYS); continue; }
-        if (cut || !isAnchor(lines[i])) continue;
-        var ch = "", title = "", j;
-        if (below) {
-          for (j = i + 1; j < lines.length && j <= i + 4; j++) {
-            if (isWatchNoise(lines[j]) || headerDay(lines[j]) !== null) continue;
-            if (!title) { title = lines[j]; continue; }
-            ch = lines[j]; break;
-          }
-        } else {
-          for (j = i - 1; j >= 0 && j >= i - 3; j--) {
-            if (isWatchNoise(lines[j])) continue;
-            if (!ch) { ch = lines[j]; continue; }
-            title = lines[j]; break;
-          }
-        }
-        if (ch) out.push({ channel: ch, title: title, day: day });
-      }
-      return out;
+
+    /* 줄마다 그 시점의 "며칠 전"을 미리 계산해 둔다.
+       머리글을 만나기 전(day === null)은 기간을 알 수 없으니 버리지 않는다. */
+    var dayAt = [], used = [], day = null, cut = false;
+    for (var i = 0; i < lines.length; i++) {
+      var hd = headerDay(lines[i]);
+      if (hd !== null) { day = hd; cut = (day >= WATCH_DAYS); }
+      dayAt[i] = cut ? "cut" : day;
+      used[i] = false;
     }
 
-    var items = scan(isDuration, true);
-    if (!items.length) items = scan(isViews, false);
+    var items = [];
+
+    /* ① 재생 시간 기준 — 아래로 제목, 채널 */
+    for (i = 0; i < lines.length; i++) {
+      if (dayAt[i] === "cut" || !isDuration(lines[i])) continue;
+      var title = "", ch = "", last = i;
+      for (var j = i + 1; j < lines.length && j <= i + 5; j++) {
+        if (headerDay(lines[j]) !== null) break;
+        if (isWatchNoise(lines[j])) { if (isViews(lines[j])) { last = j; break; } continue; }
+        if (!title) { title = lines[j]; last = j; continue; }
+        ch = lines[j]; last = j; break;
+      }
+      if (!ch) continue;
+      /* 이 덩어리가 쓴 줄은 ②에서 다시 세지 않는다 */
+      for (var u = i; u <= Math.min(last + 1, lines.length - 1); u++) used[u] = true;
+      items.push({ channel: ch, title: title, day: dayAt[i] });
+    }
+
+    /* ② 남은 조회수 줄 기준 — 위로 채널, 제목 (쇼츠 등 재생 시간이 없는 것) */
+    for (i = 0; i < lines.length; i++) {
+      if (used[i] || dayAt[i] === "cut" || !isViews(lines[i])) continue;
+      var ch2 = "", t2 = "";
+      for (var k = i - 1; k >= 0 && k >= i - 4; k--) {
+        if (used[k] || headerDay(lines[k]) !== null) break;
+        if (isWatchNoise(lines[k])) continue;
+        if (!ch2) { ch2 = lines[k]; continue; }
+        t2 = lines[k]; break;
+      }
+      if (ch2) items.push({ channel: ch2, title: t2, day: dayAt[i] });
+    }
+
     if (items.length) return items;
 
     // 조회수 표기가 없는 형태라면 한 줄에 하나씩 적은 채널 목록으로 본다
