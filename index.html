@@ -484,6 +484,19 @@
     cursor: pointer; transition: .15s;
   }
   .bg-mq .pick2 button:hover { border-color: var(--primary); background: var(--bg-soft); }
+  .bg-mq textarea {
+    width: 100%; min-height: 76px; margin-top: 2px; padding: 11px 13px;
+    border: 1px solid var(--line); border-radius: 10px; font: inherit;
+    font-size: 13.5px; line-height: 1.7; color: var(--ink); resize: vertical;
+    box-sizing: border-box;
+  }
+  .bg-mq textarea:focus { outline: none; border-color: var(--primary); }
+  .bg-mq .hint { font-size: 12px; color: var(--ink-soft); margin: 6px 0 0; }
+  .bg-mq .mine {
+    background: var(--bg-soft); border-radius: 9px; padding: 11px 14px;
+    font-size: 13px; line-height: 1.7; color: var(--ink-mid); margin-bottom: 7px;
+    white-space: pre-wrap; word-break: break-word;
+  }
   .bg-mq .said {
     background: var(--primary-soft); border-radius: 9px; padding: 11px 14px;
     font-size: 12.5px; line-height: 1.7; color: var(--primary-deep);
@@ -3989,8 +4002,18 @@
      시간에 따른 변화(시간적 안정성)와 동시에 지닌 모습(내적 일관성)은 다른 것이라,
      어느 쪽인지는 본인만 가를 수 있다. 판정하지 않고 묻기만 한다. */
   var MOVED_ASK = "바뀐 걸까요, 아니면 둘 다 갖고 계신 걸까요?";
+  /* 고른 쪽에 따라 되묻는 말이 갈린다.
+     "바뀌었다"는 시간적 안정성 쪽, "둘 다"는 내적 일관성 쪽 이야기가 된다. */
+  var MOVED_Q = {
+    changed: "왜 바뀐 것 같나요?",
+    both:    "왜 둘 다 나인 것 같다고 느껴지나요?"
+  };
+  var MOVED_HINT = {
+    changed: "그사이에 있었던 일이 떠오르면 적어보세요.",
+    both:    "어떤 때 어느 쪽이 되는지 적어보셔도 좋아요."
+  };
   var MOVED_SAID = {
-    changed: "바뀐 걸 알아차린 것만으로 기록이 됩니다. 그사이에 무엇이 달라졌을까요?",
+    changed: "바뀐 걸 알아차린 것만으로 기록이 됩니다.",
     both:    "둘 다 나라고 느끼는 건 모순이 아닙니다. 어떤 때 어느 쪽이 되는지가 다음 단서예요."
   };
 
@@ -4002,25 +4025,57 @@
     var e = latestBalance();
     return (e && e.movedAns && e.movedAns[id]) || null;
   }
-  function saveMovedAns(id, v) {
-    var es = getEntries();
+  /* 적었든 건너뛰었든 "물어본 건 끝났다"는 표시. 건너뛰면 빈 문자열이 들어간다. */
+  function movedWhyOf(id) {
+    var e = latestBalance();
+    if (!e || !e.movedWhy) return null;
+    return Object.prototype.hasOwnProperty.call(e.movedWhy, id) ? e.movedWhy[id] : null;
+  }
+  /* 되묻기는 늘 가장 최근 회차에 붙인다 */
+  function latestBalanceIn(es) {
     var target = null;
     es.forEach(function (e) {
       if (e.type === "balance" && e.balance &&
           (!target || (e.createdAt || 0) > (target.createdAt || 0))) target = e;
     });
+    return target;
+  }
+  function saveMovedAns(id, v) {
+    var es = getEntries(), target = latestBalanceIn(es);
     if (!target) return;
     target.movedAns = target.movedAns || {};
     target.movedAns[id] = v;
     saveEntries(es); pushEntry(target);
   }
+  function saveMovedWhy(id, text) {
+    var es = getEntries(), target = latestBalanceIn(es);
+    if (!target) return;
+    target.movedWhy = target.movedWhy || {};
+    target.movedWhy[id] = String(text || "").trim();
+    saveEntries(es); pushEntry(target);
+  }
+  /* ① 안 고름 → 버튼  ② 골랐고 아직 안 물음 → 질문+칸  ③ 끝 → 되비추기 */
   function movedAskHtml(id) {
     var a = movedAnsOf(id);
-    if (a) return '<div class="bg-mq"><div class="said">' + MOVED_SAID[a] + '</div></div>';
-    return '<div class="bg-mq"><p class="ask">' + MOVED_ASK + '</p><div class="pick2">' +
-      '<button data-mq="' + id + '" data-mv="changed">바뀐 것 같아요</button>' +
-      '<button data-mq="' + id + '" data-mv="both">둘 다 나인 것 같아요</button>' +
-      '</div></div>';
+    if (!a) {
+      return '<div class="bg-mq"><p class="ask">' + MOVED_ASK + '</p><div class="pick2">' +
+        '<button data-mq="' + id + '" data-mv="changed">바뀐 것 같아요</button>' +
+        '<button data-mq="' + id + '" data-mv="both">둘 다 나인 것 같아요</button>' +
+        '</div></div>';
+    }
+    var w = movedWhyOf(id);
+    if (w === null) {
+      return '<div class="bg-mq"><p class="ask">' + MOVED_Q[a] + '</p>' +
+        '<textarea id="mw-' + id + '" placeholder="떠오르는 대로 적어보세요."></textarea>' +
+        '<p class="hint">' + MOVED_HINT[a] + '</p>' +
+        '<div class="pick2" style="margin-top:8px">' +
+        '<button data-mw="' + id + '" data-act="save">적기</button>' +
+        '<button data-mw="' + id + '" data-act="skip">건너뛰기</button>' +
+        '</div></div>';
+    }
+    return '<div class="bg-mq">' +
+      (w ? '<div class="mine">' + esc(w) + '</div>' : '') +
+      '<div class="said">' + MOVED_SAID[a] + '</div></div>';
   }
   /* 두 화면이 같은 버튼을 쓰므로 위임해서 받는다.
      balance-wrap은 다시 그려도 그대로 남으므로 리스너는 한 번만 단다. */
@@ -4032,9 +4087,19 @@
     movedBound = true;
     wrap.addEventListener("click", function (ev) {
       var b = ev.target;
-      if (!b || !b.getAttribute || !b.getAttribute("data-mq")) return;
-      saveMovedAns(b.getAttribute("data-mq"), b.getAttribute("data-mv"));
-      renderBalance();
+      if (!b || !b.getAttribute) return;
+      var pick = b.getAttribute("data-mq");
+      if (pick) {
+        saveMovedAns(pick, b.getAttribute("data-mv"));
+        renderBalance(); return;
+      }
+      var wid = b.getAttribute("data-mw");
+      if (wid) {
+        var ta = document.getElementById("mw-" + wid);
+        var txt = (b.getAttribute("data-act") === "skip" || !ta) ? "" : ta.value;
+        saveMovedWhy(wid, txt);
+        renderBalance();
+      }
     });
   }
 
