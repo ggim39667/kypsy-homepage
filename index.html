@@ -2543,7 +2543,9 @@
     var today = todayStr();
     var done = getEntries().filter(function (e) { return e.date === today && e.type === type; })[0];
 
-    if (done) {
+    /* 새로 시작한 대화가 있으면 그게 먼저다.
+       오늘 기록이 있다는 이유로 가로채면 다시 해도 예전 답만 보인다. */
+    if (done && (!convo || convo.type !== type)) {
       wrap.innerHTML = doneCard(done) +
         (type === "digital" ? dgMovedBlock(done) : "") +
         '<p class="prog-line">오늘의 기록을 남겼습니다. ' +
@@ -2605,7 +2607,10 @@
     var all = convo.turns.map(function (t) { return t.a; }).join(" ");
     var flagged = CRISIS.some(function (k) { return all.indexOf(k) !== -1; });
 
-    var es = getEntries();
+    /* 같은 날 다시 하면 덮어쓴다 (밸런스 게임과 같은 규칙) */
+    var es = getEntries().filter(function (e) {
+      return !(e.type === type && e.date === todayStr());
+    });
     var rec = {
       date: todayStr(), type: type, level: currentLevel(),
       prompt: convo.prompt, turns: convo.turns, photo: convo.photo || null,
