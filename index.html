@@ -3214,7 +3214,6 @@
       '</ul>' +
       '<button class="btn-block" id="dg-start">' +
         (doneToday ? '한 번 더 해보기' : '시작하기') + '</button>' +
-      (doneToday ? '<button class="btn-block sub" id="dg-today">오늘 기록 다시 보기</button>' : '') +
       (n ? '<button class="btn-block sub" id="dg-hist">이전 기록 보기'
             + '<span class="bg-prev-n">' + n + '회</span></button>' : '') +
     '</div>';
@@ -3222,10 +3221,6 @@
   function bindDgIntro() {
     document.getElementById("dg-start").addEventListener("click", function () {
       dgStep = { n: 1, subs: [] }; renderDigital();
-    });
-    var tb = document.getElementById("dg-today");
-    if (tb) tb.addEventListener("click", function () {
-      dgStep = { done: 1 }; renderDigital();
     });
     var hb = document.getElementById("dg-hist");
     if (hb) hb.addEventListener("click", function () {
