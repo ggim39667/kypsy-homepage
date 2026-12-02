@@ -2902,12 +2902,26 @@
      시청 기록 페이지를 복사하면 보통 [제목 / 채널명 / 조회수 N회]가 한 덩어리로 들어온다.
      '조회수' 줄을 기준점으로 삼아 바로 위를 채널명, 그 위를 제목으로 읽는다. */
   var WATCH_NOISE = /^(오늘|어제|재생목록에 저장|나중에 볼 동영상에 저장|메뉴|작업 메뉴|시청 기록|검색|추천|실시간|동영상 더보기|옵션|저장됨|스트리밍 시간|Watch later|Save to playlist)$/;
+  /* 재생 시간 — 0:36 / 12:34 / 1:02:33 */
+  function isDuration(l) { return /^\d{1,3}:[0-5]\d(:[0-5]\d)?$/.test(l); }
+
+  /* 조회수 — 한국어 표기와 영문 축약(277K, 1.2M)을 모두 받는다.
+     유튜브 표시 언어에 따라 "조회수 27만회"가 되기도 "277K"가 되기도 한다. */
+  function isViews(l) {
+    if (/조회수|회 시청|views?$/i.test(l)) return true;
+    if (/^\d+(\.\d+)?\s*[KMB]$/i.test(l)) return true;
+    if (/^\d+(\.\d+)?\s*(천|만|억)회?$/.test(l)) return true;
+    return false;
+  }
+
   function isWatchNoise(l) {
     if (!l) return true;
     if (WATCH_NOISE.test(l)) return true;
     if (/^\d{4}\.\s*\d{1,2}\.\s*\d{1,2}\.?$/.test(l)) return true;   // 날짜 머리글
-    if (/^조회수|회 시청|시청함$/.test(l)) return true;
-    if (/^[\d:]+$/.test(l)) return true;                             // 재생 시간
+    if (isViews(l)) return true;
+    if (/^시청함$/.test(l)) return true;
+    if (isDuration(l)) return true;
+    if (/^[\d:]+$/.test(l)) return true;
     if (/^(동영상 |재생목록 )?\d+\s*(개|회)$/.test(l)) return true;
     return false;
   }
@@ -2916,8 +2930,8 @@
 
   /* "오늘" / "어제" / "2026. 11. 24." 같은 머리글을 며칠 전인지로 바꾼다 */
   function headerDay(l) {
-    if (l === "오늘") return 0;
-    if (l === "어제") return 1;
+    if (l === "오늘" || /^today$/i.test(l)) return 0;
+    if (l === "어제" || /^yesterday$/i.test(l)) return 1;
     var m = l.match(/^(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?$/);
     var y, mo, d;
     if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; }
@@ -2935,25 +2949,36 @@
     var lines = String(text).split(/\r?\n/).map(function (l) {
       return l.replace(/ /g, " ").trim();
     });
-    var items = [], day = null, cut = false;
-    for (var i = 0; i < lines.length; i++) {
-      var hd = headerDay(lines[i]);
-      if (hd !== null) {
-        day = hd;
-        cut = (day >= WATCH_DAYS);   // 기간을 벗어나면 그 아래는 세지 않는다
-        continue;
+    /* 한 덩어리는 보통 [재생시간 / 제목 / 채널 / 조회수] 순서다.
+       재생 시간을 기준점으로 삼으면 조회수 표기 언어가 달라도 걸린다.
+       재생 시간이 없는 형태를 위해 조회수 기준도 남겨둔다. */
+    function scan(isAnchor, below) {
+      var out = [], day = null, cut = false;
+      for (var i = 0; i < lines.length; i++) {
+        var hd = headerDay(lines[i]);
+        if (hd !== null) { day = hd; cut = (day >= WATCH_DAYS); continue; }
+        if (cut || !isAnchor(lines[i])) continue;
+        var ch = "", title = "", j;
+        if (below) {
+          for (j = i + 1; j < lines.length && j <= i + 4; j++) {
+            if (isWatchNoise(lines[j]) || headerDay(lines[j]) !== null) continue;
+            if (!title) { title = lines[j]; continue; }
+            ch = lines[j]; break;
+          }
+        } else {
+          for (j = i - 1; j >= 0 && j >= i - 3; j--) {
+            if (isWatchNoise(lines[j])) continue;
+            if (!ch) { ch = lines[j]; continue; }
+            title = lines[j]; break;
+          }
+        }
+        if (ch) out.push({ channel: ch, title: title, day: day });
       }
-      if (cut) continue;
-      if (!/조회수|회 시청/.test(lines[i])) continue;
-      // 조회수 줄 바로 위 = 채널명, 그 위 = 제목
-      var ch = "", title = "";
-      for (var j = i - 1; j >= 0 && j >= i - 3; j--) {
-        if (isWatchNoise(lines[j])) continue;
-        if (!ch) { ch = lines[j]; continue; }
-        title = lines[j]; break;
-      }
-      if (ch) items.push({ channel: ch, title: title, day: day });
+      return out;
     }
+
+    var items = scan(isDuration, true);
+    if (!items.length) items = scan(isViews, false);
     if (items.length) return items;
 
     // 조회수 표기가 없는 형태라면 한 줄에 하나씩 적은 채널 목록으로 본다
@@ -4029,7 +4054,8 @@
 
     if (d.moved.length) {
       h += '<h4 class="bg-h">달라진 적이 있는 것</h4>' +
-        '<p class="bg-sub">마음이 바뀐 것일 수도, 그날의 기분일 수도 있습니다. 어느 쪽이든 틀린 게 아니에요.</p>' +
+        '<p class="bg-sub">지금까지 한 번이라도 다른 쪽을 고른 적이 있는 문항 ' + d.moved.length +
+        '개입니다. 마음이 바뀐 것일 수도, 그날의 기분일 수도 있어요.</p>' +
         d.moved.map(function (x) {
           var q = byId(x.id);
           var seq = x.trail.map(function (t) { return balLabel(q, t.v); }).join(" → ");
@@ -4227,7 +4253,10 @@
       /* 처음 만난 '둘 다'는 아래 '둘 다라고 하신 것'에서 따로 보여준다 */
       if (!hist || !hist.length) { if (now !== "both") fresh.push(id); return; }
       var allSame = hist.every(function (v) { return v === now; });
-      (allSame ? kept : moved).push({ id: id, now: now, hist: hist });
+      if (allSame) { kept.push({ id: id, now: now, hist: hist }); return; }
+      /* 결과 화면은 오늘의 판이 주제다. 예전에 바뀌고 그 뒤로 유지된 문항은
+         여기 말고 '이전 기록 보기'의 '달라진 적이 있는 것'에서 본다. */
+      if (hist[hist.length - 1] !== now) moved.push({ id: id, now: now, hist: hist });
     });
 
     h += sayHtml(kept.length || moved.length
@@ -4258,13 +4287,15 @@
     }
 
     if (moved.length) {
-      h += '<h4 class="bg-h">달라진 적이 있는 것</h4>' +
-           '<p class="bg-sub">마음이 바뀐 것일 수도, 그날의 기분일 수도 있습니다. 어느 쪽이든 틀린 게 아니에요.</p>' +
+      h += '<h4 class="bg-h">이번에 달라진 것</h4>' +
+           '<p class="bg-sub">지난번과 다른 쪽을 고르셨습니다. 마음이 바뀐 것일 수도, ' +
+           '그날의 기분일 수도 있어요. 어느 쪽이든 틀린 게 아니에요.</p>' +
            moved.map(function (s) {
              var q = byId(s.id);
-             var seq = s.hist.concat([s.now]).map(function (v) { return balLabel(q, v); }).join(" → ");
+             var prev = s.hist[s.hist.length - 1];
              return '<div class="bg-hrow"><div class="ttl">' + esc(q.q) + '</div>' +
-                    '<div class="sub">' + esc(seq) + '</div>' +
+                    '<div class="sub">' + esc(balLabel(q, prev)) + ' → ' +
+                    esc(balLabel(q, s.now)) + '</div>' +
                     movedAskHtml(s.id) + '</div>';
            }).join("");
     }
