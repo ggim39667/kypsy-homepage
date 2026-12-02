@@ -421,6 +421,29 @@
   .ct-answer:focus { outline: none; border-color: var(--primary); }
   .ct-save { margin-top: 8px; }
 
+  /* ── 한 회차 다시 보기 ── */
+  .rd-sum { font-size: 13.5px; line-height: 1.8; color: var(--ink-soft); margin: 0 0 20px; }
+  .rd-row { border-bottom: 1px solid var(--line); padding: 15px 0; }
+  .rd-row:last-child { border-bottom: 0; }
+  .rd-row .no { font-size: 11.5px; color: var(--ink-soft); }
+  .rd-row .q { font-size: 15px; font-weight: 700; color: var(--ink); margin: 3px 0 9px;
+    line-height: 1.55; word-break: keep-all; }
+  .rd-opts { display: flex; gap: 7px; flex-wrap: wrap; }
+  .rd-opts span {
+    font-size: 13px; border: 1px solid var(--line); border-radius: 999px;
+    padding: 6px 13px; color: var(--ink-soft); background: #fff;
+  }
+  .rd-opts span.on {
+    border-color: var(--primary); background: var(--primary-soft);
+    color: var(--primary-deep); font-weight: 600;
+  }
+  .rd-row .note {
+    margin: 9px 0 0; background: var(--bg-soft); border-radius: 9px; padding: 11px 13px;
+    font-size: 12.5px; line-height: 1.7; color: var(--ink-mid);
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .rd-row .note b { color: var(--primary); font-weight: 600; }
+
   /* ── 밸런스 게임 ── */
   .bg-lead { font-size: 15px; line-height: 1.8; color: var(--ink-mid); margin: 0 0 16px; }
   .bg-rules { margin: 0 0 18px; padding-left: 20px; font-size: 13.5px; line-height: 1.9; color: var(--ink-soft); }
@@ -1149,6 +1172,19 @@
       <p>스무 번의 선택으로 지금의 나를 적어둡니다. 정답은 없습니다.</p>
     </div>
     <div class="today-wrap" id="balance-wrap"></div>
+  </div>
+</section>
+
+<!-- ══ 한 회차 다시 보기 ══ -->
+<section class="view" id="view-round">
+  <div class="container">
+    <button class="link-inline guide-back" data-nav="records">← 나의 기록</button>
+    <div class="page-head">
+      <div class="eyebrow">RECORD</div>
+      <h1>밸런스 게임 기록</h1>
+      <p id="round-sub"></p>
+    </div>
+    <div class="today-wrap" id="round-wrap"></div>
   </div>
 </section>
 
@@ -2218,8 +2254,8 @@
   }
 
   /* ═══ 내비게이션 ═══ */
-  var LOGIN_REQUIRED = { today: 1, digital: 1, balance: 1, records: 1 };
-  var NAV_PARENT = { digital: "rest", balance: "rest" };   // 활동 화면 → 상단 메뉴에서 켜질 항목
+  var LOGIN_REQUIRED = { today: 1, digital: 1, balance: 1, records: 1, round: 1 };
+  var NAV_PARENT = { digital: "rest", balance: "rest", round: "records" };   // 활동 화면 → 상단 메뉴에서 켜질 항목
 
   function resetLogin() { hideErr("li-error"); }
 
@@ -2272,6 +2308,7 @@
     if (id === "digital") { dgStep = null; renderDigital(); }
     if (id === "balance") { resetBalance(); renderBalance(); }
     if (id === "records") renderRecords();
+    if (id === "round") renderRound();
     if (id === "login") resetLogin();
     if (id === "find") resetFind();
     if (id === "rest") renderRest();
@@ -4554,6 +4591,12 @@
         ? '<div class="crisis">이 기록에는 힘든 마음이 담겨 있었습니다. 필요하다면 1393으로 연락해보세요.</div>'
         : (e.closing ? '<div class="growth">' + esc(e.closing) + '</div>' : "");
 
+      /* 밸런스 회차는 펼칠 대화가 없다 — 20문항을 새 화면에서 보여준다 */
+      var opener = e.balance
+        ? '<button class="link-inline round-open" data-round="' + i + '">고른 문항 다시 보기 →</button>'
+        : '<button class="link-inline more-toggle" data-full="full-' + i + '">전체 대화 보기 ▾</button>' +
+          '<div class="full-convo" id="full-' + i + '" hidden>' + full + close + '</div>';
+
       return '<div class="entry">' +
                '<div class="meta">' + fmtDate(e.date) + ' · <span class="tag ' + e.type + '">' + tag + '</span></div>' +
                '<div class="digest">' + thumb +
@@ -4561,11 +4604,16 @@
                    '<p class="digest-q">' + esc(d.q) + '</p>' +
                    '<p class="digest-said">' + esc(d.text) + '</p>' +
                  '</div>' +
-               '</div>' +
-               '<button class="link-inline more-toggle" data-full="full-' + i + '">전체 대화 보기 ▾</button>' +
-               '<div class="full-convo" id="full-' + i + '" hidden>' + full + close + '</div>' +
+               '</div>' + opener +
              '</div>';
     }).join("");
+
+    Array.prototype.forEach.call(box.querySelectorAll(".round-open"), function (b) {
+      b.addEventListener("click", function () {
+        roundEntry = list[+b.getAttribute("data-round")];
+        go("round");
+      });
+    });
 
     Array.prototype.forEach.call(box.querySelectorAll(".more-toggle"), function (b) {
       b.addEventListener("click", function () {
@@ -4576,6 +4624,61 @@
       });
     });
   }
+  /* 나의 기록에서 고른 회차 — 그 판의 20문항을 그대로 다시 본다 */
+  var roundEntry = null;
+
+  function renderRound() {
+    var wrap = document.getElementById("round-wrap");
+    var sub = document.getElementById("round-sub");
+    var e = roundEntry;
+    if (!e) {
+      sub.textContent = "";
+      wrap.innerHTML = '<div class="q-card"><p class="bg-empty">볼 기록을 고르지 않았습니다. ' +
+        '나의 기록에서 날짜를 고른 뒤 다시 들어와 주세요.</p></div>';
+      return;
+    }
+    var ans = e.balance || {};
+    var whys = e.whys || {}, uwhys = e.unsureWhys || {}, bwhys = e.bothWhys || {};
+    var ids = (e.items || Object.keys(ans)).filter(function (id) { return !!byId(id); });
+
+    var picked = 0, both = 0, open = 0;
+    ids.forEach(function (id) {
+      var v = ans[id];
+      if (v === "a" || v === "b") picked++;
+      else if (v === "both") both++;
+      else if (v === "?") open++;
+    });
+    sub.textContent = fmtDate(e.date) + " · 문항 " + ids.length + "개";
+
+    var parts = [];
+    if (picked) parts.push("한쪽을 고른 것 " + picked + "개");
+    if (both) parts.push("둘 다라고 하신 것 " + both + "개");
+    if (open) parts.push("아직 정하지 않은 것 " + open + "개");
+
+    var h = '<div class="q-card">' +
+      '<p class="rd-sum">' + esc(parts.join(" · ")) + '</p>';
+
+    ids.forEach(function (id, i) {
+      var q = byId(id), v = ans[id];
+      h += '<div class="rd-row"><div class="no">' + (i + 1) + ' / ' + ids.length + '</div>' +
+           '<p class="q">' + esc(q.q) + '</p><div class="rd-opts">' +
+           '<span class="' + (v === "a" || v === "both" ? "on" : "") + '">' + esc(q.a) + '</span>' +
+           '<span class="' + (v === "b" || v === "both" ? "on" : "") + '">' + esc(q.b) + '</span>' +
+           (v === "?" ? '<span class="on">아직 모르겠다</span>' : "") +
+           '</div>';
+      var note = whys[id] || bwhys[id] || uwhys[id];
+      if (note) {
+        var lb = whys[id] ? "왜 그쪽인지"
+               : bwhys[id] ? "왜 둘 다인지"
+               : "고르기 어려운 이유";
+        h += '<p class="note"><b>' + lb + '</b> — ' + esc(note) + '</p>';
+      }
+      h += '</div>';
+    });
+
+    wrap.innerHTML = h + '</div>';
+  }
+
   function spark(h) {
     if (h.length < 2) return '<p class="cap" style="margin:0">측정 기록이 ' + h.length + '회입니다. 2회 이상부터 그래프가 표시됩니다.</p>';
     var w = 520, ht = 120, pad = 14;
