@@ -2975,19 +2975,41 @@
 
   var WATCH_DAYS = 7;   // 최근 며칠까지 셀지
 
-  /* "오늘" / "어제" / "2026. 11. 24." 같은 머리글을 며칠 전인지로 바꾼다 */
+  var MONTHS = ["jan", "feb", "mar", "apr", "may", "jun",
+                "jul", "aug", "sep", "oct", "nov", "dec"];
+  function monthNo(w) { return MONTHS.indexOf(String(w).slice(0, 3).toLowerCase()) + 1; }
+
+  /* 날짜 머리글을 "며칠 전"으로 바꾼다.
+     유튜브 표시 언어에 따라 "오늘" / "Today" / "2026. 11. 26." / "11월 26일" /
+     "Nov 26, 2026" / "26 Nov" 등으로 제각각이라 전부 받는다.
+     하나라도 놓치면 그 아래 항목이 전부 직전 날짜로 깔려 기간이 틀어진다. */
   function headerDay(l) {
+    l = String(l).replace(/^[A-Za-z]{3,9},\s*/, "").trim();   // "Thu, " 같은 요일 떼기
     if (l === "오늘" || /^today$/i.test(l)) return 0;
     if (l === "어제" || /^yesterday$/i.test(l)) return 1;
-    var m = l.match(/^(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?$/);
-    var y, mo, d;
-    if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; }
-    else {
-      m = l.match(/^(\d{1,2})월\s*(\d{1,2})일$/);
-      if (!m) return null;
-      y = new Date().getFullYear(); mo = +m[1]; d = +m[2];
-    }
+
+    var now = new Date(), y = null, mo = null, d = null, m;
+
+    if ((m = l.match(/^(\d{4})[.\-\/]\s*(\d{1,2})[.\-\/]\s*(\d{1,2})\.?$/))) {
+      y = +m[1]; mo = +m[2]; d = +m[3];
+    } else if ((m = l.match(/^(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일$/))) {
+      y = +m[1]; mo = +m[2]; d = +m[3];
+    } else if ((m = l.match(/^(\d{1,2})월\s*(\d{1,2})일$/))) {
+      mo = +m[1]; d = +m[2];
+    } else if ((m = l.match(/^([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:,\s*(\d{4}))?$/))) {
+      mo = monthNo(m[1]); d = +m[2]; if (m[3]) y = +m[3];
+    } else if ((m = l.match(/^(\d{1,2})\s+([A-Za-z]{3,9})\.?(?:,?\s*(\d{4}))?$/))) {
+      d = +m[1]; mo = monthNo(m[2]); if (m[3]) y = +m[3];
+    } else return null;
+
+    if (!mo || mo < 1 || mo > 12 || !d || d < 1 || d > 31) return null;
+
     var t = new Date(); t.setHours(0, 0, 0, 0);
+    /* 연도가 없으면 올해로 보되, 그러면 미래가 되는 경우 작년으로 본다 */
+    if (y === null) {
+      y = now.getFullYear();
+      if (new Date(y, mo - 1, d) > t) y--;
+    }
     var diff = Math.round((t - new Date(y, mo - 1, d)) / 86400000);
     return diff >= 0 ? diff : null;
   }
