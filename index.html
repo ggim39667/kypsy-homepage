@@ -3198,6 +3198,10 @@
 
   function dgIntro() {
     var n = allDigitalEntries().length;
+    var today = todayStr();
+    var doneToday = getEntries().some(function (e) {
+      return e.date === today && e.type === "digital";
+    });
     return '<div class="q-card">' +
       '<p class="bg-lead">유튜브에서 <b>구독 목록</b>과 <b>시청 기록</b>을 복사해 붙여넣으면, ' +
       '고른 것과 실제로 본 것을 나란히 놓고 보여드립니다. 2분쯤 걸려요.</p>' +
@@ -3208,7 +3212,9 @@
         '<li>붙여넣은 내용은 <b>이 브라우저 안에서만</b> 처리되고, 남는 것은 채널 이름뿐입니다.</li>' +
         '<li>다시 해볼수록 <b>관심이 옮겨간 자리</b>가 보입니다.</li>' +
       '</ul>' +
-      '<button class="btn-block" id="dg-start">시작하기</button>' +
+      '<button class="btn-block" id="dg-start">' +
+        (doneToday ? '한 번 더 해보기' : '시작하기') + '</button>' +
+      (doneToday ? '<button class="btn-block sub" id="dg-today">오늘 기록 다시 보기</button>' : '') +
       (n ? '<button class="btn-block sub" id="dg-hist">이전 기록 보기'
             + '<span class="bg-prev-n">' + n + '회</span></button>' : '') +
     '</div>';
@@ -3216,6 +3222,10 @@
   function bindDgIntro() {
     document.getElementById("dg-start").addEventListener("click", function () {
       dgStep = { n: 1, subs: [] }; renderDigital();
+    });
+    var tb = document.getElementById("dg-today");
+    if (tb) tb.addEventListener("click", function () {
+      dgStep = { done: 1 }; renderDigital();
     });
     var hb = document.getElementById("dg-hist");
     if (hb) hb.addEventListener("click", function () {
@@ -3357,10 +3367,12 @@
   }
 
   function renderDigital() {
-    var today = todayStr();
-    var done = getEntries().filter(function (e) { return e.date === today && e.type === "digital"; })[0];
-    if (done || (convo && convo.type === "digital")) { renderConvo("digital"); return; }
     var wrap = document.getElementById("digital-wrap");
+    /* 대화를 하는 중이거나, 오늘 결과를 보겠다고 한 경우에만 결과 화면으로 간다.
+       오늘 이미 했다는 이유만으로 설명 화면을 건너뛰면 이전 기록으로 갈 길이 없어진다. */
+    if ((convo && convo.type === "digital") || (dgStep && dgStep.done)) {
+      renderConvo("digital"); return;
+    }
     if (!dgStep) { wrap.innerHTML = dgIntro(); bindDgIntro(); return; }
     if (dgStep.hist) { wrap.innerHTML = digitalHistory(); bindDgHistory(); return; }
 
