@@ -2753,11 +2753,10 @@
         var v = e.balance[id];
         if (v === "a" || v === "b" || v === "both") picked++; else if (v === "?") unsure++;
       });
-      var wk = Object.keys(e.whys || {});
+      /* 적어주신 말은 여기 말고 '고른 문항 다시 보기'에서 보여준다 */
       var txt = unsure
         ? picked + "개를 골랐고, " + unsure + "개는 아직 정하지 않았습니다."
         : picked + "개를 골랐습니다.";
-      if (wk.length) txt += " " + brief(e.whys[wk[0]], 42) + ".";
       return { q: "밸런스 게임", text: txt };
     }
 
