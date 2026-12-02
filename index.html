@@ -455,12 +455,14 @@
   .bg-vs { align-self: center; font-size: 12.5px; color: var(--ink-soft); flex: 0 0 auto; }
   .bg-skipall {
     display: block; width: 100%; margin-top: 14px; background: none; border: 0;
-    font: inherit; font-size: 13.5px; color: var(--ink-soft); cursor: pointer; padding: 10px;
+    font: inherit; font-size: 13.5px; color: var(--ink); cursor: pointer; padding: 10px;
   }
+  .bg-skipall + .bg-skipall { margin-top: 0; }
   .bg-skipall:hover { color: var(--primary); }
   .bg-chose { font-size: 17px; font-weight: 700; color: var(--primary-deep); margin: 0 0 22px; line-height: 1.5; word-break: keep-all; }
   .bg-chose .vs { color: var(--ink-soft); font-weight: 400; font-size: 14px; margin: 0 4px; }
   .bg-why-q { font-size: 14.5px; color: var(--ink-mid); margin: 0 0 14px; }
+  .bg-hintline { font-size: 12px; color: var(--ink-soft); margin: 7px 0 0; }
   #bg-why, #bg-utext {
     width: 100%; box-sizing: border-box;
     border: 1.5px solid var(--line); border-radius: 14px;
@@ -2712,7 +2714,7 @@
       var picked = 0, unsure = 0;
       (e.items || Object.keys(e.balance)).forEach(function (id) {
         var v = e.balance[id];
-        if (v === "a" || v === "b") picked++; else if (v === "?") unsure++;
+        if (v === "a" || v === "b" || v === "both") picked++; else if (v === "?") unsure++;
       });
       var wk = Object.keys(e.whys || {});
       var txt = unsure
@@ -3709,11 +3711,18 @@
   var bal = null;
 
   function byId(id) { return BALANCE.filter(function (q) { return q.id === id; })[0]; }
-  function balLabel(q, v) { return !q ? "" : v === "a" ? q.a : v === "b" ? q.b : "아직 모르겠다"; }
+  function balLabel(q, v) {
+    if (!q) return "";
+    if (v === "a") return q.a;
+    if (v === "b") return q.b;
+    if (v === "both") return q.a + " + " + q.b;
+    return "아직 모르겠다";
+  }
   /* 결과 화면용 — 선택지만으로는 뜻이 안 통하므로 서술 문구를 쓴다 */
   function balDesc(id, v) {
     var sf = SELF[id];
     if (sf && (v === "a" || v === "b")) return sf[v === "a" ? 0 : 1];
+    if (v === "both" && sf) return sf[0] + " + " + sf[1];
     return balLabel(byId(id), v);
   }
 
@@ -3730,7 +3739,6 @@
   /* 적어주신 이유를 거칠게 분류해, 결과에서 되비춰주는 데만 쓴다 */
   function classifyUnsure(t) {
     t = String(t || "");
-    if (/둘 ?다|양쪽|다 나|둘 다인/.test(t)) return "both";
     if (/상황|때에 ?따라|경우에 ?따라|때마다|그때그때|사람에 ?따라/.test(t)) return "depend";
     if (/생각해 ?본 ?적|처음|모르겠|잘 ?몰|고민해 ?본 ?적/.test(t)) return "never";
     return null;
@@ -3742,7 +3750,8 @@
     return {
       i: 0, items: items.map(function (q) { return q.id; }),
       askIds: heavy.map(function (q) { return q.id; }),
-      answers: {}, whys: {}, unsureWhys: {}, asking: false, askingUnsure: false
+      answers: {}, whys: {}, unsureWhys: {}, bothWhys: {},
+      asking: false, askingUnsure: false, askingBoth: false
     };
   }
 
@@ -3797,7 +3806,18 @@
       (q.warm ? '<span class="bg-warm">가볍게</span>' : "") + '</div>' +
       '<div class="bg-track"><i style="width:' + pct + '%"></i></div>';
 
-    if (bal.askingUnsure) {
+    if (bal.askingBoth) {
+      h += '<p class="bg-q">' + esc(q.q) + '</p>' +
+           '<p class="bg-chose">' + esc(q.a) + ' <span class="vs">+</span> ' + esc(q.b) + '</p>' +
+           '<p class="bg-why-q">왜 둘 다 나인 것 같다고 느껴지나요?</p>' +
+           '<textarea id="bg-utext" rows="3" maxlength="150" placeholder="예: 혼자 있고 싶을 때도 있고 사람이 그리울 때도 있어서"></textarea>' +
+           '<p class="bg-count" id="bg-utext-n">0 / 150자</p>' +
+           '<p class="bg-hintline">어떤 때 어느 쪽이 되는지 적어보셔도 좋아요.</p>' +
+           '<div class="bg-whybtns">' +
+             '<button class="btn-block sub" id="bg-uskip">건너뛰기</button>' +
+             '<button class="btn-block" id="bg-usave">다음</button>' +
+           '</div>';
+    } else if (bal.askingUnsure) {
       h += '<p class="bg-q">' + esc(q.q) + '</p>' +
            '<p class="bg-chose">' + esc(q.a) + ' <span class="vs">vs</span> ' + esc(q.b) + '</p>' +
            '<p class="bg-why-q">고르기 어려운 이유를 한 줄로 적어주세요.</p>' +
@@ -3824,7 +3844,8 @@
              '<span class="bg-vs">vs</span>' +
              '<button class="bg-opt" data-pick="b">' + esc(q.b) + '</button>' +
            '</div>' +
-           '<button class="bg-skipall" data-pick="?">아직 모르겠다</button>';
+           '<button class="bg-skipall" data-pick="?">아직 모르겠다</button>' +
+           '<button class="bg-skipall" data-pick="both">둘 다 나인 것 같다</button>';
     }
     return h + '</div>';
   }
@@ -3837,6 +3858,7 @@
         var v = b.getAttribute("data-pick");
         bal.answers[q.id] = v;
         if (v === "?") bal.askingUnsure = true;
+        else if (v === "both") bal.askingBoth = true;
         else if (bal.askIds.indexOf(q.id) > -1) bal.asking = true;
         else bal.i++;
         renderBalance();
@@ -3847,8 +3869,10 @@
     if (ut) {
       var saveU = function (keep) {
         var v = keep ? ut.value.trim() : "";
-        if (v) bal.unsureWhys[q.id] = v;
-        bal.askingUnsure = false; bal.i++; renderBalance();
+        if (v) {
+          if (bal.askingBoth) bal.bothWhys[q.id] = v; else bal.unsureWhys[q.id] = v;
+        }
+        bal.askingUnsure = false; bal.askingBoth = false; bal.i++; renderBalance();
       };
       document.getElementById("bg-usave").addEventListener("click", function () { saveU(true); });
       document.getElementById("bg-uskip").addEventListener("click", function () { saveU(false); });
@@ -3887,7 +3911,7 @@
       Object.keys(ans).forEach(function (id) {
         if (!byId(id)) return;
         var v = ans[id];
-        if (v !== "a" && v !== "b" && v !== "?") return;
+        if (v !== "a" && v !== "b" && v !== "?" && v !== "both") return;
         (trails[id] = trails[id] || []).push({ v: v, date: e.date });
       });
     });
@@ -4120,7 +4144,8 @@
     var entry = {
       date: todayStr(), type: "balance", level: currentLevel(),
       prompt: "밸런스 게임", turns: [],
-      items: bal.items, balance: bal.answers, whys: bal.whys, unsureWhys: bal.unsureWhys,
+      items: bal.items, balance: bal.answers, whys: bal.whys,
+      unsureWhys: bal.unsureWhys, bothWhys: bal.bothWhys,
       summary: "", keywords: [], flagged: false, createdAt: Date.now()
     };
     es.push(entry);
@@ -4134,6 +4159,7 @@
     var answers = entry.balance || {};
     var whys = entry.whys || {};
     var uwhys = entry.unsureWhys || {};
+    var bwhys = entry.bothWhys || {};
     var items = (entry.items || Object.keys(answers)).filter(function (id) { return !!byId(id); });
 
     // 이번에 답한 문항별로 과거 답을 모은다
@@ -4142,7 +4168,7 @@
     past.forEach(function (e) {
       items.forEach(function (id) {
         var v = e.balance[id];
-        if (v === "a" || v === "b") (history[id] = history[id] || []).push(v);
+        if (v === "a" || v === "b" || v === "both") (history[id] = history[id] || []).push(v);
       });
     });
 
@@ -4150,9 +4176,10 @@
     var kept = [], moved = [], fresh = [];
     items.forEach(function (id) {
       var now = answers[id];
-      if (now !== "a" && now !== "b") return;
+      if (now !== "a" && now !== "b" && now !== "both") return;
       var hist = history[id];
-      if (!hist || !hist.length) { fresh.push(id); return; }
+      /* 처음 만난 '둘 다'는 아래 '둘 다라고 하신 것'에서 따로 보여준다 */
+      if (!hist || !hist.length) { if (now !== "both") fresh.push(id); return; }
       var allSame = hist.every(function (v) { return v === now; });
       (allSame ? kept : moved).push({ id: id, now: now, hist: hist });
     });
@@ -4211,7 +4238,6 @@
       unsure.forEach(function (id) { var c = classifyUnsure(uwhys[id]); if (c) cnt[c] = (cnt[c] || 0) + 1; });
       var topK = Object.keys(cnt).sort(function (x, y) { return cnt[y] - cnt[x]; })[0];
       var REFRAME = {
-        both:   "양쪽 다 나라고 느끼는 것도 자기이해입니다. 하나를 고르지 못한 게 아니라 둘 다 가지고 있는 거예요.",
         depend: "상황에 따라 다르다는 걸 아는 것도 또렷한 앎입니다. 어떤 상황에서 어느 쪽이 되는지가 다음 단서예요.",
         never:  "생각해본 적 없다는 걸 알아차린 것만으로 충분합니다. 여기서부터 시작하면 돼요."
       };
@@ -4225,6 +4251,18 @@
       if (topK && cnt[topK] >= 2) {
         h += '<p class="bg-reframe">' + REFRAME[topK] + '</p>';
       }
+    }
+
+    var bothIds = items.filter(function (id) { return answers[id] === "both"; });
+    if (bothIds.length) {
+      h += '<h4 class="bg-h">둘 다라고 하신 것</h4>' +
+        '<p class="bg-sub">하나를 고르지 못한 게 아니라 둘 다 가지고 있는 거예요. ' +
+        '어떤 때 어느 쪽이 되는지가 다음 단서입니다.</p>' +
+        bothIds.map(function (id) {
+          var q = byId(id), k = bwhys[id];
+          return '<div class="bg-open"><span class="pair">' + esc(q.q) + ' ' + esc(q.a) + ' / ' + esc(q.b) + '</span>' +
+                 (k ? '<span class="rsn">' + esc(k) + '</span>' : "") + '</div>';
+        }).join("");
     }
 
     var wk = Object.keys(whys);
