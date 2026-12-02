@@ -475,6 +475,19 @@
     box-shadow: 0 0 0 4px rgba(107,91,210,.10);
   }
   .bg-count { margin: 7px 2px 0; font-size: 12px; color: var(--ink-soft); text-align: right; }
+  .bg-mq { margin-top: 9px; }
+  .bg-mq .ask { font-size: 13px; color: var(--ink-mid); margin: 0 0 7px; }
+  .bg-mq .pick2 { display: flex; gap: 7px; flex-wrap: wrap; }
+  .bg-mq .pick2 button {
+    border: 1px solid var(--line); background: #fff; color: var(--ink-mid);
+    border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 12.5px;
+    cursor: pointer; transition: .15s;
+  }
+  .bg-mq .pick2 button:hover { border-color: var(--primary); background: var(--bg-soft); }
+  .bg-mq .said {
+    background: var(--primary-soft); border-radius: 9px; padding: 11px 14px;
+    font-size: 12.5px; line-height: 1.7; color: var(--primary-deep);
+  }
   .bg-whybtns { display: flex; gap: 10px; margin-top: 12px; }
   .bg-whybtns button { margin-top: 0; }
   .bg-line {
@@ -3939,7 +3952,8 @@
           var q = byId(x.id);
           var seq = x.trail.map(function (t) { return balLabel(q, t.v); }).join(" → ");
           return '<div class="bg-hrow"><div class="ttl">' + esc(q.q) + '</div>' +
-                 '<div class="sub">' + esc(seq) + '</div>' + trailHtml(x.trail) + '</div>';
+                 '<div class="sub">' + esc(seq) + '</div>' + trailHtml(x.trail) +
+                 movedAskHtml(x.id) + '</div>';
         }).join("");
     }
 
@@ -3964,10 +3978,64 @@
   }
 
   function bindBalHistory() {
+    bindMovedAsk();
     var b1 = document.getElementById("bg-hstart");
     if (b1) b1.addEventListener("click", function () { bal = newRound(); renderBalance(); });
     var b2 = document.getElementById("bg-hback");
     if (b2) b2.addEventListener("click", function () { bal = null; renderBalance(); });
+  }
+
+  /* 달라진 문항에 "바뀐 건가, 둘 다인가"를 되묻는다.
+     시간에 따른 변화(시간적 안정성)와 동시에 지닌 모습(내적 일관성)은 다른 것이라,
+     어느 쪽인지는 본인만 가를 수 있다. 판정하지 않고 묻기만 한다. */
+  var MOVED_ASK = "바뀐 걸까요, 아니면 둘 다 갖고 계신 걸까요?";
+  var MOVED_SAID = {
+    changed: "바뀐 걸 알아차린 것만으로 기록이 됩니다. 그사이에 무엇이 달라졌을까요?",
+    both:    "둘 다 나라고 느끼는 건 모순이 아닙니다. 어떤 때 어느 쪽이 되는지가 다음 단서예요."
+  };
+
+  function latestBalance() {
+    var all = allBalanceEntries();
+    return all.length ? all[all.length - 1] : null;
+  }
+  function movedAnsOf(id) {
+    var e = latestBalance();
+    return (e && e.movedAns && e.movedAns[id]) || null;
+  }
+  function saveMovedAns(id, v) {
+    var es = getEntries();
+    var target = null;
+    es.forEach(function (e) {
+      if (e.type === "balance" && e.balance &&
+          (!target || (e.createdAt || 0) > (target.createdAt || 0))) target = e;
+    });
+    if (!target) return;
+    target.movedAns = target.movedAns || {};
+    target.movedAns[id] = v;
+    saveEntries(es); pushEntry(target);
+  }
+  function movedAskHtml(id) {
+    var a = movedAnsOf(id);
+    if (a) return '<div class="bg-mq"><div class="said">' + MOVED_SAID[a] + '</div></div>';
+    return '<div class="bg-mq"><p class="ask">' + MOVED_ASK + '</p><div class="pick2">' +
+      '<button data-mq="' + id + '" data-mv="changed">바뀐 것 같아요</button>' +
+      '<button data-mq="' + id + '" data-mv="both">둘 다 나인 것 같아요</button>' +
+      '</div></div>';
+  }
+  /* 두 화면이 같은 버튼을 쓰므로 위임해서 받는다.
+     balance-wrap은 다시 그려도 그대로 남으므로 리스너는 한 번만 단다. */
+  var movedBound = false;
+  function bindMovedAsk() {
+    if (movedBound) return;
+    var wrap = document.getElementById("balance-wrap");
+    if (!wrap) return;
+    movedBound = true;
+    wrap.addEventListener("click", function (ev) {
+      var b = ev.target;
+      if (!b || !b.getAttribute || !b.getAttribute("data-mq")) return;
+      saveMovedAns(b.getAttribute("data-mq"), b.getAttribute("data-mv"));
+      renderBalance();
+    });
   }
 
   function finishBalance() {
@@ -4047,8 +4115,10 @@
            moved.map(function (s) {
              var q = byId(s.id);
              var before = s.hist[s.hist.length - 1];
-             return '<div class="bg-move"><span class="was">' + esc(balDesc(s.id, before)) + '</span>' +
-                    '<span class="arr">→</span><span class="now">' + esc(balDesc(s.id, s.now)) + '</span></div>';
+             return '<div class="bg-hrow">' +
+                    '<div class="bg-move"><span class="was">' + esc(balDesc(s.id, before)) + '</span>' +
+                    '<span class="arr">→</span><span class="now">' + esc(balDesc(s.id, s.now)) + '</span></div>' +
+                    movedAskHtml(s.id) + '</div>';
            }).join("");
     }
 
@@ -4100,6 +4170,7 @@
   function bindBalResult() {
     var b = document.getElementById("bg-again");
     if (b) b.addEventListener("click", function () { bal = newRound(); renderBalance(); });
+    bindMovedAsk();
   }
 
   /* ═══ 마음 가이드 글 ═══ */
