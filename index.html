@@ -563,10 +563,7 @@
   .bg-chip.keep { background: var(--primary-soft); color: var(--primary-deep); font-weight: 500; }
   .bg-chip.keep i { font-style: normal; opacity: .6; margin-left: 6px; font-size: 11.5px; }
   .bg-chip.open { background: #fff; border: 1px dashed var(--line); color: var(--ink-soft); }
-  .bg-move { display: flex; align-items: center; gap: 9px; font-size: 13.5px; margin-bottom: 7px; }
-  .bg-move .was { color: var(--ink-soft); text-decoration: line-through; }
-  .bg-move .arr { color: var(--ink-soft); }
-  .bg-move .now { color: var(--primary-deep); font-weight: 600; }
+
   .bg-reasons { display: flex; flex-direction: column; gap: 9px; }
   .bg-reason {
     background: #fff; border: 1.5px solid var(--line); border-radius: 12px;
@@ -4265,10 +4262,9 @@
            '<p class="bg-sub">마음이 바뀐 것일 수도, 그날의 기분일 수도 있습니다. 어느 쪽이든 틀린 게 아니에요.</p>' +
            moved.map(function (s) {
              var q = byId(s.id);
-             var before = s.hist[s.hist.length - 1];
-             return '<div class="bg-hrow">' +
-                    '<div class="bg-move"><span class="was">' + esc(balDesc(s.id, before)) + '</span>' +
-                    '<span class="arr">→</span><span class="now">' + esc(balDesc(s.id, s.now)) + '</span></div>' +
+             var seq = s.hist.concat([s.now]).map(function (v) { return balLabel(q, v); }).join(" → ");
+             return '<div class="bg-hrow"><div class="ttl">' + esc(q.q) + '</div>' +
+                    '<div class="sub">' + esc(seq) + '</div>' +
                     movedAskHtml(s.id) + '</div>';
            }).join("");
     }
