@@ -4944,7 +4944,10 @@
   function renderDayDetail() {
     var box = document.getElementById("day-detail");
     if (!selectedDate) { box.innerHTML = ""; return; }
-    var list = getEntries().filter(function (e) { return e.date === selectedDate; });
+    /* 위에서 고른 갈래만 — 달력과 아래 목록이 따로 놀지 않게 */
+    var list = getEntries().filter(function (e) {
+      return e.date === selectedDate && (!calKind || e.type === calKind);
+    });
     if (!list.length) {
       box.innerHTML = '<div class="entry"><div class="meta">' + fmtDate(selectedDate) +
                       '</div><div class="a" style="color:var(--ink-soft)">이 날은 기록이 없습니다.</div></div>';
