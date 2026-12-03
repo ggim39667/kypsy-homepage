@@ -790,6 +790,15 @@
     border-color: var(--primary); background: var(--primary); color: #fff; font-weight: 600;
   }
   .cal-filter button i { font-style: normal; opacity: .7; margin-left: 4px; }
+  .hist-link {
+    display: block; width: 100%; text-align: left; background: #fff;
+    border: 1px solid var(--line); border-radius: 14px; padding: 17px 20px;
+    margin-bottom: 10px; font: inherit; cursor: pointer; transition: .15s;
+  }
+  .hist-link:hover { border-color: var(--primary); background: var(--bg-soft); }
+  .hist-link .t { font-size: 15px; font-weight: 700; color: var(--ink); }
+  .hist-link .t span { float: right; font-size: 13px; color: var(--primary); font-weight: 600; }
+  .hist-link .d { font-size: 12.5px; color: var(--ink-soft); margin-top: 4px; line-height: 1.7; }
   .cal-when { margin: 14px 0 0; font-size: 12.5px; line-height: 1.9; color: var(--ink-soft); text-align: center; }
   .cal-when b { color: var(--primary-deep); font-weight: 600; }
   .cal-legend { display: flex; gap: 16px; justify-content: center; margin-top: 16px; font-size: 12.5px; color: var(--ink-soft); }
@@ -1247,6 +1256,7 @@
       </div>
     </div>
     <div id="day-detail"></div>
+    <div id="hist-links"></div>
     <div id="records-body"></div>
   </div>
 </section>
@@ -2747,8 +2757,36 @@
       (days.length > 12 ? " …" : "") + '</p>';
   }
 
+  /* 누적해서 보는 화면으로 가는 길 — 활동 쪽이 아니라 나의 기록에 둔다 */
+  function renderHistLinks() {
+    var box = document.getElementById("hist-links");
+    if (!box) return;
+    var nb = allBalanceEntries().length, nd = allDigitalEntries().length;
+    var h = "";
+    if (nb) {
+      h += '<button class="hist-link" id="hl-bal">' +
+        '<div class="t">밸런스 게임 다시 보기<span>' + nb + '회 →</span></div>' +
+        '<div class="d">늘 같았던 것과 달라진 적이 있는 것을 모아서 봅니다.</div></button>';
+    }
+    if (nd) {
+      h += '<button class="hist-link" id="hl-dg">' +
+        '<div class="t">기록으로 나를 알기 다시 보기<span>' + nd + '회 →</span></div>' +
+        '<div class="d">채널이 어느 칸에 있었는지, 칸이 바뀐 곳은 어디인지 모아서 봅니다.</div></button>';
+    }
+    box.innerHTML = h;
+    var b1 = document.getElementById("hl-bal");
+    if (b1) b1.addEventListener("click", function () {
+      go("balance"); bal = { showHistory: true }; renderBalance();
+    });
+    var b2 = document.getElementById("hl-dg");
+    if (b2) b2.addEventListener("click", function () {
+      go("digital"); dgStep = { hist: 1 }; renderDigital();
+    });
+  }
+
   function renderCal() {
     renderCalFilter();
+    renderHistLinks();
     var es = getEntries().filter(function (e) { return !calKind || e.type === calKind; });
     var byDate = {};
     es.forEach(function (e) {
@@ -3308,7 +3346,6 @@
   }
 
   function dgIntro() {
-    var n = allDigitalEntries().length;
     var today = todayStr();
     var doneToday = getEntries().some(function (e) {
       return e.date === today && e.type === "digital";
@@ -3325,17 +3362,11 @@
       '</ul>' +
       '<button class="btn-block" id="dg-start">' +
         (doneToday ? '한 번 더 해보기' : '시작하기') + '</button>' +
-      (n ? '<button class="btn-block sub" id="dg-hist">이전 기록 보기'
-            + '<span class="bg-prev-n">' + n + '회</span></button>' : '') +
     '</div>';
   }
   function bindDgIntro() {
     document.getElementById("dg-start").addEventListener("click", function () {
       dgStep = { n: 1, subs: [] }; renderDigital();
-    });
-    var hb = document.getElementById("dg-hist");
-    if (hb) hb.addEventListener("click", function () {
-      dgStep = { hist: 1 }; renderDigital();
     });
   }
 
@@ -4146,7 +4177,6 @@
   }
 
   function balanceIntro() {
-    var n = allBalanceEntries().length;
     return '<div class="q-card">' +
       '<p class="bg-lead">두 가지 중 더 <b>나에게 가까운 쪽</b>을 고르면 됩니다. ' +
       '정답은 없고, ' + ROUND + '문항에 2분쯤 걸려요.</p>' +
@@ -4157,17 +4187,11 @@
         '<li>다시 해볼수록 <b>늘 같은 쪽을 고르는 것</b>이 무엇인지 쌓입니다.</li>' +
       '</ul>' +
       '<button class="btn-block" id="bg-start">시작하기</button>' +
-      (n ? '<button class="btn-block sub" id="bg-hist">이전 기록 보기'
-            + '<span class="bg-prev-n">' + n + '회</span></button>' : '') +
     '</div>';
   }
   function bindBalIntro() {
     document.getElementById("bg-start").addEventListener("click", function () {
       bal = newRound(); renderBalance();
-    });
-    var hb = document.getElementById("bg-hist");
-    if (hb) hb.addEventListener("click", function () {
-      bal = { showHistory: true }; renderBalance();
     });
   }
 
