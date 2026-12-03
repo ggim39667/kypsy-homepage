@@ -3349,10 +3349,6 @@
   }
 
   function dgIntro() {
-    var today = todayStr();
-    var doneToday = getEntries().some(function (e) {
-      return e.date === today && e.type === "digital";
-    });
     return '<div class="q-card">' +
       '<p class="bg-lead">유튜브에서 <b>구독 목록</b>과 <b>시청 기록</b>을 복사해 붙여넣으면, ' +
       '고른 것과 실제로 본 것을 나란히 놓고 보여드립니다. 2분쯤 걸려요.</p>' +
@@ -3363,8 +3359,7 @@
         '<li>붙여넣은 내용은 <b>이 브라우저 안에서만</b> 처리되고, 남는 것은 채널 이름뿐입니다.</li>' +
         '<li>다시 해볼수록 <b>관심이 옮겨간 자리</b>가 보입니다.</li>' +
       '</ul>' +
-      '<button class="btn-block" id="dg-start">' +
-        (doneToday ? '한 번 더 해보기' : '시작하기') + '</button>' +
+      '<button class="btn-block" id="dg-start">시작하기</button>' +
     '</div>';
   }
   function bindDgIntro() {
