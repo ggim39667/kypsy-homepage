@@ -728,6 +728,7 @@
   .digest-said { margin: 0; font-size: 14px; line-height: 1.75; color: var(--ink-mid); }
   .more-toggle { font-size: 12.5px; margin-top: 8px; }
   .full-convo { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .full-convo.open { margin-top: 4px; padding-top: 0; border-top: 0; }
   .link-inline {
     background: none; border: none; cursor: pointer; font: inherit;
     color: var(--primary); font-weight: 500; padding: 0;
@@ -4936,6 +4937,10 @@
     window.scrollTo(0, 0);
   }
 
+  /* 기록 갈래 이름 — 사진이 아니면 전부 "질문"으로 붙던 것을 갈래대로 쓴다 */
+  var TYPE_TAG = { question: "질문", balance: "밸런스 게임", digital: "기록으로 나를 알기", photo: "사진" };
+  function typeTag(t) { return TYPE_TAG[t] || "질문"; }
+
   function renderDayDetail() {
     var box = document.getElementById("day-detail");
     if (!selectedDate) { box.innerHTML = ""; return; }
@@ -4946,7 +4951,7 @@
       return;
     }
     box.innerHTML = list.map(function (e, i) {
-      var tag = e.type === "photo" ? "사진" : "질문";
+      var tag = typeTag(e.type);
       var d = digest(e);
 
       var thumb = e.photo ? '<img class="digest-thumb" src="' + e.photo + '" alt="" />' : "";
@@ -4960,19 +4965,23 @@
         : (e.closing ? '<div class="growth">' + esc(e.closing) + '</div>' : "");
 
       /* 밸런스 회차는 펼칠 대화가 없다 — 20문항을 새 화면에서 보여준다 */
-      var opener = e.balance
+      /* 밸런스는 문항이 스무 개라 따로 보고, 대화는 바로 펼쳐 보여준다 */
+      var body = e.balance
         ? '<button class="link-inline round-open" data-round="' + i + '">고른 문항 다시 보기 →</button>'
-        : '<button class="link-inline more-toggle" data-full="full-' + i + '">전체 대화 보기 ▾</button>' +
-          '<div class="full-convo" id="full-' + i + '" hidden>' + full + close + '</div>';
+        : '<div class="full-convo open">' + full + close + '</div>';
+
+      /* 대화를 통째로 보여줄 땐 한 줄 요약이 같은 말을 되풀이한다 */
+      var head = e.balance
+        ? '<div class="digest">' + thumb +
+            '<div class="digest-body">' +
+              '<p class="digest-q">' + esc(d.q) + '</p>' +
+              '<p class="digest-said">' + esc(d.text) + '</p>' +
+            '</div></div>'
+        : (thumb ? '<div class="digest">' + thumb + '</div>' : '');
 
       return '<div class="entry">' +
                '<div class="meta">' + fmtDate(e.date) + ' · <span class="tag ' + e.type + '">' + tag + '</span></div>' +
-               '<div class="digest">' + thumb +
-                 '<div class="digest-body">' +
-                   '<p class="digest-q">' + esc(d.q) + '</p>' +
-                   '<p class="digest-said">' + esc(d.text) + '</p>' +
-                 '</div>' +
-               '</div>' + opener +
+               head + body +
              '</div>';
     }).join("");
 
@@ -4983,14 +4992,6 @@
       });
     });
 
-    Array.prototype.forEach.call(box.querySelectorAll(".more-toggle"), function (b) {
-      b.addEventListener("click", function () {
-        var p = document.getElementById(b.getAttribute("data-full"));
-        var open = !p.hidden;
-        p.hidden = open;
-        b.textContent = open ? "전체 대화 보기 ▾" : "접기 ▴";
-      });
-    });
   }
   /* 나의 기록에서 고른 회차 — 그 판의 20문항을 그대로 다시 본다 */
   var roundEntry = null;
@@ -5415,7 +5416,7 @@
           }).join("");
           return '<div class="ct-row">' +
                    '<div class="ct-meta"><span class="tag ' + e.type + '">' +
-                     (e.type === "photo" ? "사진" : "질문") + '</span>' +
+                     typeTag(e.type) + '</span>' +
                    '<span class="date">' + fmtDate(e.date) + '</span>' +
                    (e.flagged ? '<span class="ct-state">주의</span>' : '') + '</div>' +
                    '<p class="digest-q" style="margin-bottom:6px">' + esc(g.q) + '</p>' +
