@@ -817,6 +817,11 @@
   .entry .a { color: var(--ink-mid); font-size: 14px; white-space: pre-wrap; line-height: 1.8; }
   .trend-card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 26px; margin-bottom: 28px; }
   .trend-card h3 { font-size: 16px; font-weight: 700; margin: 0 0 4px; }
+  .retake-wait {
+    margin: 16px 0 0; background: var(--bg-soft); border-radius: 10px; padding: 14px 16px;
+    font-size: 12.5px; line-height: 1.8; color: var(--ink-soft);
+  }
+  .retake-wait b { color: var(--primary-deep); font-weight: 600; }
   .trend-card .cap { font-size: 13px; color: var(--ink-soft); margin: 0 0 18px; }
 
   /* ── 가이드/공지 본문 ── */
@@ -2217,6 +2222,10 @@
   function fromStr(s) { var a = s.split("-").map(Number); return new Date(a[0], a[1] - 1, a[2]); }
   function daysBetween(a, b) { return Math.round((fromStr(b) - fromStr(a)) / 86400000); }
   function fmtDate(s) { return s.replace(/-/g, "."); }
+  function ymd(d) {
+    return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate());
+  }
+  var RETAKE_MONTHS = 1;   // 자가진단을 다시 열어주는 간격
 
   /* 연속 기록 — 하루라도 비면 끊기고, 다시 쓰는 날 D+1부터 센다 */
   function dstr(d) { return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }
@@ -2699,8 +2708,21 @@
     var html = streakHtml() +
                '<div class="trend-card"><h3>자기개념 명확성 변화</h3>' +
                '<p class="cap">진단을 다시 하면 변화 추이를 볼 수 있습니다.</p>' + spark(hist);
+    /* 자기개념 명확성은 특질에 가까워 자주 재면 변화가 아니라 그날 기분이 잡힌다.
+       마지막 진단에서 한 달이 지나야 다시 열어준다. */
     if (hist.length >= 1) {
-      html += '<button class="btn-block sub" id="btn-retake" style="margin-top:16px;">다시 진단하기</button>';
+      var last = hist[hist.length - 1].date;
+      var open = new Date(last.replace(/-/g, "/"));
+      open.setMonth(open.getMonth() + RETAKE_MONTHS);
+      var t0 = new Date(); t0.setHours(0, 0, 0, 0);
+      var left = Math.ceil((open - t0) / 86400000);
+      if (left <= 0) {
+        html += '<button class="btn-block sub" id="btn-retake" style="margin-top:16px;">다시 진단하기</button>';
+      } else {
+        html += '<p class="retake-wait">마지막 진단이 ' + esc(fmtDate(last)) + '이었습니다. ' +
+          '자기개념 명확성은 천천히 움직이는 것이라 <b>' + RETAKE_MONTHS + '개월</b>에 한 번만 다시 잽니다.<br/>' +
+          '다음 진단은 <b>' + esc(fmtDate(ymd(open))) + '</b>부터 (' + left + '일 남음)</p>';
+      }
     }
     html += '</div>';
     document.getElementById("records-body").innerHTML = html;
