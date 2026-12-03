@@ -2761,7 +2761,9 @@
   function renderHistLinks() {
     var box = document.getElementById("hist-links");
     if (!box) return;
-    var nb = allBalanceEntries().length, nd = allDigitalEntries().length;
+    /* 위에서 고른 갈래만 따라간다. 오늘의 질문은 누적해서 볼 화면이 없다. */
+    var nb = (!calKind || calKind === "balance") ? allBalanceEntries().length : 0;
+    var nd = (!calKind || calKind === "digital") ? allDigitalEntries().length : 0;
     var h = "";
     if (nb) {
       h += '<button class="hist-link" id="hl-bal">' +
