@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>생각 근육</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-a:#eef0fb; --bg-b:#eaf3fb; --ink:#3f3a52; --ink-soft:#7a7391;
+    --accent:#8c7ae6; --accent-deep:#7361d6; --accent-soft:#cfc4f7;
+    --card:#fff; --card-border:#e7e2f5; --good:#6fae8f;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:linear-gradient(160deg,var(--bg-a),var(--bg-b));
+    font-family:"Segoe UI","Malgun Gothic",sans-serif; color:var(--ink); word-break:keep-all;
+    display:flex; flex-direction:column; align-items:center; }
+  h1,h2 { font-family:"Jua","Segoe UI","Malgun Gothic",sans-serif; font-weight:400; color:var(--accent-deep); margin:0; }
+  .wrap { width:100%; max-width:640px; padding:28px 18px 60px; }
+  header { display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:18px; }
+  header h1 { font-size:30px; }
+  .streak { font-size:13px; color:var(--ink-soft); text-align:right; }
+  .streak b { color:var(--accent-deep); font-size:18px; }
+  .card { background:var(--card); border:1px solid var(--card-border); border-radius:18px;
+    padding:22px; box-shadow:0 6px 22px rgba(115,97,214,.08); margin-bottom:16px; }
+  .topic { font-size:20px; line-height:1.5; font-family:"Jua",sans-serif; color:var(--ink); }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
+  button { font:inherit; cursor:pointer; border:0; border-radius:12px; padding:10px 16px;
+    background:var(--accent); color:#fff; font-size:15px; }
+  button:hover:not(:disabled) { background:var(--accent-deep); }
+  button:disabled { background:var(--accent-soft); cursor:not-allowed; }
+  button.ghost { background:#f1eefb; color:var(--accent-deep); }
+  button.ghost:hover:not(:disabled) { background:#e6e0f8; }
+  input[type=text], textarea { width:100%; font:inherit; font-size:16px; color:var(--ink);
+    border:1.5px solid var(--card-border); border-radius:12px; padding:12px; background:#fcfbff; }
+  textarea { min-height:110px; resize:vertical; line-height:1.6; }
+  input:focus, textarea:focus { outline:none; border-color:var(--accent); }
+  .progress { display:flex; gap:6px; margin-bottom:16px; }
+  .progress i { flex:1; height:6px; border-radius:3px; background:var(--accent-soft); opacity:.45; }
+  .progress i.done { opacity:1; background:var(--accent); }
+  .step-title { font-size:20px; margin-bottom:4px; }
+  .hint { font-size:14px; color:var(--ink-soft); margin:0 0 12px; line-height:1.5; }
+  .count { font-size:12px; color:var(--ink-soft); margin-top:6px; }
+  .count.ok { color:var(--good); }
+  .prev { background:#f6f3fd; border-radius:12px; padding:10px 12px; font-size:14px; color:var(--ink-soft);
+    margin-bottom:14px; line-height:1.5; }
+  .prev b { color:var(--accent-deep); }
+  .slider { display:flex; align-items:center; gap:10px; }
+  .slider input { flex:1; accent-color:var(--accent); }
+  .slider output { min-width:44px; text-align:right; font-weight:600; color:var(--accent-deep); }
+  .hist-item { border-top:1px solid var(--card-border); padding:14px 0; }
+  .hist-item:first-of-type { border-top:0; }
+  .hist-item .t { font-weight:600; }
+  .hist-item .d { font-size:12px; color:var(--ink-soft); }
+  .hist-item .c { margin-top:6px; line-height:1.55; }
+  .hist-item details { margin-top:6px; font-size:14px; color:var(--ink-soft); }
+  .hist-item details p { margin:6px 0; line-height:1.55; }
+  .hist-item details b { color:var(--accent-deep); }
+  .delta { font-size:13px; color:var(--ink-soft); }
+  .empty { color:var(--ink-soft); font-size:14px; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>생각 근육</h1>
+    <div class="streak">연속 <b id="streak">0</b>일 · 총 <span id="total">0</span>번</div>
+  </header>
+
+  <!-- 시작: 주제 고르기 -->
+  <section id="home" class="card">
+    <p class="hint">오늘의 질문 하나만 붙잡고, 다섯 단계로 끝까지 생각해 봐요. 정답은 없고, 건너뛰기만 안 하면 돼요.</p>
+    <div class="topic" id="topic"></div>
+    <div class="row">
+      <button id="start">이 질문으로 시작</button>
+      <button class="ghost" id="shuffle">다른 질문</button>
+    </div>
+    <div style="margin-top:18px">
+      <p class="hint" style="margin-bottom:6px">또는 지금 머릿속에 있는 걸 직접 적기</p>
+      <input type="text" id="own" placeholder="예: 이직해야 할까? / 왜 요즘 집중이 안 될까?" maxlength="120" />
+      <div class="row"><button class="ghost" id="startOwn">내 주제로 시작</button></div>
+    </div>
+  </section>
+
+  <!-- 단계 진행 -->
+  <section id="flow" class="card hidden">
+    <div class="progress" id="progress"></div>
+    <div class="prev" id="topicBar"></div>
+    <div class="step-title" id="stepTitle"></div>
+    <p class="hint" id="stepHint"></p>
+    <div id="stepBody"></div>
+    <div class="count" id="count"></div>
+    <div class="row">
+      <button class="ghost" id="back">이전</button>
+      <button id="next">다음</button>
+      <button class="ghost" id="quit" style="margin-left:auto">그만두기</button>
+    </div>
+  </section>
+
+  <!-- 마무리 -->
+  <section id="done" class="card hidden">
+    <h2>끝까지 왔어요 🎉</h2>
+    <p class="hint" id="doneMsg" style="margin-top:8px"></p>
+    <div class="row"><button id="again">한 번 더</button></div>
+  </section>
+
+  <section class="card">
+    <h2 style="font-size:20px;margin-bottom:6px">지난 생각들</h2>
+    <p class="hint">며칠 뒤에 다시 읽어 보면, 내 생각이 어디서 바뀌었는지 보여요.</p>
+    <div id="history"></div>
+  </section>
+</div>
+
+<script>
+const TOPICS = [
+  "하루를 가장 잘 쓰는 사람은 계획을 잘 세우는 사람일까, 실행을 잘하는 사람일까?",
+  "‘열심히’와 ‘잘’ 중에 지금 내게 더 필요한 건 뭘까?",
+  "내가 요즘 당연하게 믿고 있는 것 하나는 뭐고, 그게 틀릴 수도 있을까?",
+  "AI가 대부분의 답을 줄 수 있다면, 사람은 무엇을 배워야 할까?",
+  "편한 선택과 옳은 선택이 다를 때, 나는 보통 어느 쪽을 고르고 왜일까?",
+  "후회가 적은 삶은 많이 시도한 삶일까, 신중하게 고른 삶일까?",
+  "SNS는 나를 연결해 줄까, 고립시킬까?",
+  "나는 왜 미루는가? 게으름이 아니라면 진짜 이유는?",
+  "‘잘 쉬는 것’은 무엇이고, 나는 잘 쉬고 있을까?",
+  "친구에게 해 주는 조언을 나 자신에게는 왜 못 할까?",
+  "돈으로 살 수 있는 가장 가치 있는 것은 무엇일까?",
+  "싫어하는 사람에게서 배울 수 있는 것이 있을까?",
+  "지금 내가 가장 피하고 있는 결정은 뭘까?",
+  "재능과 노력 중, 내 분야에서는 무엇이 더 큰 차이를 만들까?",
+  "나는 ‘생각한다’고 말하지만 실제로는 걱정만 하고 있진 않을까?"
+];
+
+const STEPS = [
+  { key:"gut",   title:"1. 첫 직감", hint:"깊이 따지기 전에, 지금 드는 생각을 그대로 적어요. 틀려도 돼요.", min:10, ph:"내 첫 반응은…" },
+  { key:"why",   title:"2. 근거", hint:"왜 그렇게 생각해요? 경험, 사실, 느낌 중 뭐가 근거인지도 구분해 보세요.", min:20, ph:"그렇게 생각하는 이유는…" },
+  { key:"opp",   title:"3. 반대편의 가장 강한 주장", hint:"정반대 입장인 똑똑한 사람이 있다면 뭐라고 말할까요? 허수아비 말고, 가장 센 버전으로.", min:20, ph:"반대하는 사람은 아마 이렇게 말할 거예요…" },
+  { key:"unk",   title:"4. 내가 모르는 것", hint:"이 질문에 답하려면 뭘 더 알아야 할까요? 모른다는 걸 아는 것도 생각이에요.", min:10, ph:"아직 모르는 건…" },
+  { key:"final", title:"5. 한 문장 결론", hint:"지금 시점의 결론을 한 문장으로. 그리고 그 결론을 얼마나 확신하는지.", min:10, ph:"그래서 나는 …라고 생각한다." }
+];
+
+const $ = id => document.getElementById(id);
+const KEY = "thinkMuscle.v1";
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
+const save = list => localStorage.setItem(KEY, JSON.stringify(list));
+const dayKey = d => { const x = new Date(d); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); };
+
+let topicIdx, session = null;
+
+function dailyIdx() { return Math.floor(Date.now()/86400000) % TOPICS.length; }
+function showTopic() { $("topic").textContent = TOPICS[topicIdx]; }
+
+function startSession(topic) {
+  session = { topic, step:0, ans:{}, conf:50 };
+  $("home").classList.add("hidden"); $("done").classList.add("hidden"); $("flow").classList.remove("hidden");
+  renderStep();
+}
+
+function renderStep() {
+  const s = STEPS[session.step];
+  $("progress").innerHTML = STEPS.map((_,i)=>`<i class="${i<=session.step?'done':''}"></i>`).join("");
+  $("topicBar").innerHTML = "<b>질문</b> " + esc(session.topic);
+  $("stepTitle").textContent = s.title;
+  $("stepHint").textContent = s.hint;
+  let html = `<textarea id="ta" placeholder="${s.ph}">${esc(session.ans[s.key]||"")}</textarea>`;
+  if (s.key === "final") {
+    html += `<div class="slider" style="margin-top:14px"><span class="hint" style="margin:0">확신도</span>
+      <input type="range" id="conf" min="0" max="100" value="${session.conf}"><output id="confOut">${session.conf}%</output></div>`;
+  }
+  $("stepBody").innerHTML = html;
+  const ta = $("ta"); ta.focus();
+  ta.addEventListener("input", update);
+  if ($("conf")) $("conf").addEventListener("input", e => { session.conf = +e.target.value; $("confOut").textContent = session.conf+"%"; });
+  $("back").disabled = session.step === 0;
+  $("next").textContent = session.step === STEPS.length-1 ? "완료" : "다음";
+  update();
+}
+
+function update() {
+  const s = STEPS[session.step], v = $("ta").value;
+  session.ans[s.key] = v;
+  const n = v.trim().length, ok = n >= s.min;
+  $("count").textContent = ok ? `${n}자 · 충분해요` : `${n}/${s.min}자 — 조금만 더 적어 보세요`;
+  $("count").className = "count" + (ok ? " ok" : "");
+  $("next").disabled = !ok;
+}
+
+function finish() {
+  const list = load();
+  const entry = { id:Date.now(), date:Date.now(), topic:session.topic, ans:session.ans, conf:session.conf };
+  list.unshift(entry); save(list);
+  $("flow").classList.add("hidden"); $("done").classList.remove("hidden");
+  $("doneMsg").textContent = `“${session.ans.final.trim()}” (확신도 ${session.conf}%) — 며칠 뒤 다시 읽어 보고, 그때도 같은 생각인지 확인해 봐요.`;
+  session = null; renderAll();
+}
+
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+function renderAll() {
+  const list = load();
+  $("total").textContent = list.length;
+  // streak
+  const days = new Set(list.map(e => dayKey(e.date)));
+  let streak = 0, d = new Date();
+  if (!days.has(dayKey(d))) d.setDate(d.getDate()-1);
+  while (days.has(dayKey(d))) { streak++; d.setDate(d.getDate()-1); }
+  $("streak").textContent = streak;
+  // history
+  if (!list.length) { $("history").innerHTML = '<p class="empty">아직 없어요. 첫 질문부터 시작해 봐요.</p>'; return; }
+  $("history").innerHTML = list.map(e => {
+    const dt = new Date(e.date);
+    const ago = Math.floor((Date.now()-e.date)/86400000);
+    const when = `${dt.getMonth()+1}/${dt.getDate()}` + (ago>0 ? ` · ${ago}일 전` : " · 오늘");
+    return `<div class="hist-item">
+      <div class="d">${when} · 확신도 ${e.conf}%</div>
+      <div class="t">${esc(e.topic)}</div>
+      <div class="c">→ ${esc(e.ans.final)}</div>
+      <details><summary>전체 보기</summary>
+        <p><b>첫 직감</b> ${esc(e.ans.gut)}</p><p><b>근거</b> ${esc(e.ans.why)}</p>
+        <p><b>반대 주장</b> ${esc(e.ans.opp)}</p><p><b>모르는 것</b> ${esc(e.ans.unk)}</p>
+        <p><button class="ghost" data-del="${e.id}" style="padding:6px 10px;font-size:13px">삭제</button></p>
+      </details></div>`;
+  }).join("");
+}
+
+$("start").onclick = () => startSession(TOPICS[topicIdx]);
+$("startOwn").onclick = () => { const v = $("own").value.trim(); if (v.length < 4) { $("own").focus(); return; } startSession(v); $("own").value = ""; };
+$("shuffle").onclick = () => { topicIdx = (topicIdx + 1 + Math.floor(Math.random()*(TOPICS.length-1))) % TOPICS.length; showTopic(); };
+$("next").onclick = () => { if (session.step === STEPS.length-1) finish(); else { session.step++; renderStep(); } };
+$("back").onclick = () => { if (session.step > 0) { session.step--; renderStep(); } };
+$("quit").onclick = () => { if (confirm("지금까지 쓴 내용은 저장되지 않아요. 그만둘까요?")) { session = null; $("flow").classList.add("hidden"); $("home").classList.remove("hidden"); } };
+$("again").onclick = () => { $("done").classList.add("hidden"); $("home").classList.remove("hidden"); window.scrollTo({top:0,behavior:"smooth"}); };
+$("history").addEventListener("click", e => {
+  const id = e.target.dataset && e.target.dataset.del;
+  if (id && confirm("이 기록을 삭제할까요?")) { save(load().filter(x => String(x.id) !== id)); renderAll(); }
+});
+
+topicIdx = dailyIdx(); showTopic(); renderAll();
+</script>
+</body>
+</html>
