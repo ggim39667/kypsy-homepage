@@ -60,6 +60,10 @@
   .hist-item details b { color:var(--accent-deep); }
   .delta { font-size:13px; color:var(--ink-soft); }
   .empty { color:var(--ink-soft); font-size:14px; }
+  .ctx-group { margin-bottom:16px; }
+  .ctx-group label { display:block; font-weight:600; color:var(--accent-deep); margin-bottom:2px; }
+  .ctx-group .qs { font-size:13px; color:var(--ink-soft); line-height:1.6; margin:0 0 6px; padding-left:16px; }
+  .ctx-group textarea { min-height:64px; }
   .hidden { display:none; }
 </style>
 </head>
@@ -83,6 +87,10 @@
       <input type="text" id="own" placeholder="예: 이직해야 할까? / 왜 요즘 집중이 안 될까?" maxlength="120" />
       <div class="row"><button class="ghost" id="startOwn">내 주제로 시작</button></div>
     </div>
+    <label style="display:flex;gap:8px;align-items:flex-start;margin-top:16px;font-size:14px;color:var(--ink-soft);line-height:1.5">
+      <input type="checkbox" id="useCtx" style="margin-top:3px;accent-color:var(--accent)">
+      <span>일·과제·부탁처럼 <b style="color:var(--accent-deep)">누군가에게 뭔가를 내야 하는 주제</b>라면 체크 — 시작 전에 맥락 파악 질문부터 해요.</span>
+    </label>
   </section>
 
   <!-- 단계 진행 -->
@@ -141,6 +149,14 @@ const STEPS = [
   { key:"final", title:"5. 한 문장 결론", hint:"지금 시점의 결론을 한 문장으로. 그리고 그 결론을 얼마나 확신하는지.", min:10, ph:"그래서 나는 …라고 생각한다." }
 ];
 
+const CTX = { key:"ctx", title:"0. 맥락 파악", hint:"본격적으로 생각하기 전에, 이 일이 어떤 일인지부터 정리해요. 모르는 칸은 “모름 → 물어보기”라고 적으면 그것도 답이에요.",
+  groups:[
+    { k:"why",   label:"① 목적 — 왜 하는 일이야?", qs:["어디에 쓰이는 거야? (발표, 제출, 내부 참고 등)","누가 봐? (교수님, 팀원, 외부 사람 등)","→ 이 둘이 말투·깊이·분량을 정해요"] },
+    { k:"when",  label:"② 기한과 분량 — 언제까지, 얼마나?", qs:["언제까지 필요해? 중간에 한 번 보여줄까?","분량은 어느 정도?","→ 시간이 촉박한지에 따라 어디까지 다듬을지 정해져요"] },
+    { k:"form",  label:"③ 결과물 형태 — 뭘로 내?", qs:["파일 형식은? (워드, PPT, 엑셀 등)","정해진 양식·틀이 있어?","비슷한 예시나 지난번 자료를 볼 수 있어?","→ 말 안 한 기대치는 예시를 보면 제일 정확해요"] },
+    { k:"scope", label:"④ 범위와 우선순위 — 어디까지, 뭐가 제일 중요해?", qs:["꼭 들어가야 하는 건?","빼도 되는 건?","내가 판단해서 정해도 되는 부분은 어디까지?","→ 마지막이 제일 중요해요. 모르면 일일이 묻거나, 마음대로 정해서 어긋나요"] }
+  ] };
+
 const $ = id => document.getElementById(id);
 const KEY = "thinkMuscle.v1";
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
@@ -153,33 +169,52 @@ function dailyIdx() { return Math.floor(Date.now()/86400000) % TOPICS.length; }
 function showTopic() { $("topic").textContent = TOPICS[topicIdx]; }
 
 function startSession(topic) {
-  session = { topic, step:0, ans:{}, conf:50 };
+  const withCtx = $("useCtx").checked;
+  session = { topic, step:0, ans:{}, conf:50, steps: withCtx ? [CTX, ...STEPS] : STEPS };
   $("home").classList.add("hidden"); $("done").classList.add("hidden"); $("flow").classList.remove("hidden");
   renderStep();
 }
 
 function renderStep() {
-  const s = STEPS[session.step];
-  $("progress").innerHTML = STEPS.map((_,i)=>`<i class="${i<=session.step?'done':''}"></i>`).join("");
+  const s = session.steps[session.step];
+  $("progress").innerHTML = session.steps.map((_,i)=>`<i class="${i<=session.step?'done':''}"></i>`).join("");
   $("topicBar").innerHTML = "<b>질문</b> " + esc(session.topic);
   $("stepTitle").textContent = s.title;
   $("stepHint").textContent = s.hint;
-  let html = `<textarea id="ta" placeholder="${s.ph}">${esc(session.ans[s.key]||"")}</textarea>`;
+  let html;
+  if (s.key === "ctx") {
+    const a = session.ans.ctx || {};
+    html = s.groups.map(g => `<div class="ctx-group"><label>${g.label}</label>
+      <ul class="qs">${g.qs.map(q=>`<li>${esc(q)}</li>`).join("")}</ul>
+      <textarea data-ctx="${g.k}" placeholder="답 또는 “모름 → 물어보기”">${esc(a[g.k]||"")}</textarea></div>`).join("");
+  } else {
+    html = `<textarea id="ta" placeholder="${s.ph}">${esc(session.ans[s.key]||"")}</textarea>`;
+  }
   if (s.key === "final") {
     html += `<div class="slider" style="margin-top:14px"><span class="hint" style="margin:0">확신도</span>
       <input type="range" id="conf" min="0" max="100" value="${session.conf}"><output id="confOut">${session.conf}%</output></div>`;
   }
   $("stepBody").innerHTML = html;
-  const ta = $("ta"); ta.focus();
-  ta.addEventListener("input", update);
+  document.querySelectorAll("#stepBody textarea").forEach(t => t.addEventListener("input", update));
+  const first = document.querySelector("#stepBody textarea"); if (first) first.focus();
   if ($("conf")) $("conf").addEventListener("input", e => { session.conf = +e.target.value; $("confOut").textContent = session.conf+"%"; });
   $("back").disabled = session.step === 0;
-  $("next").textContent = session.step === STEPS.length-1 ? "완료" : "다음";
+  $("next").textContent = session.step === session.steps.length-1 ? "완료" : "다음";
   update();
 }
 
 function update() {
-  const s = STEPS[session.step], v = $("ta").value;
+  const s = session.steps[session.step];
+  if (s.key === "ctx") {
+    const a = session.ans.ctx = {};
+    document.querySelectorAll("#stepBody textarea").forEach(t => a[t.dataset.ctx] = t.value);
+    const left = s.groups.filter(g => (a[g.k]||"").trim().length < 2).length;
+    $("count").textContent = left ? `아직 ${left}칸 남았어요 (모르면 “모름”이라도 적어요)` : "모두 채웠어요";
+    $("count").className = "count" + (left ? "" : " ok");
+    $("next").disabled = left > 0;
+    return;
+  }
+  const v = $("ta").value;
   session.ans[s.key] = v;
   const n = v.trim().length, ok = n >= s.min;
   $("count").textContent = ok ? `${n}자 · 충분해요` : `${n}/${s.min}자 — 조금만 더 적어 보세요`;
@@ -218,6 +253,7 @@ function renderAll() {
       <div class="t">${esc(e.topic)}</div>
       <div class="c">→ ${esc(e.ans.final)}</div>
       <details><summary>전체 보기</summary>
+        ${e.ans.ctx ? `<p><b>맥락</b> 목적: ${esc(e.ans.ctx.why)} / 기한·분량: ${esc(e.ans.ctx.when)} / 형태: ${esc(e.ans.ctx.form)} / 범위: ${esc(e.ans.ctx.scope)}</p>` : ""}
         <p><b>첫 직감</b> ${esc(e.ans.gut)}</p><p><b>근거</b> ${esc(e.ans.why)}</p>
         <p><b>반대 주장</b> ${esc(e.ans.opp)}</p><p><b>모르는 것</b> ${esc(e.ans.unk)}</p>
         <p><button class="ghost" data-del="${e.id}" style="padding:6px 10px;font-size:13px">삭제</button></p>
@@ -228,7 +264,7 @@ function renderAll() {
 $("start").onclick = () => startSession(TOPICS[topicIdx]);
 $("startOwn").onclick = () => { const v = $("own").value.trim(); if (v.length < 4) { $("own").focus(); return; } startSession(v); $("own").value = ""; };
 $("shuffle").onclick = () => { topicIdx = (topicIdx + 1 + Math.floor(Math.random()*(TOPICS.length-1))) % TOPICS.length; showTopic(); };
-$("next").onclick = () => { if (session.step === STEPS.length-1) finish(); else { session.step++; renderStep(); } };
+$("next").onclick = () => { if (session.step === session.steps.length-1) finish(); else { session.step++; renderStep(); } };
 $("back").onclick = () => { if (session.step > 0) { session.step--; renderStep(); } };
 $("quit").onclick = () => { if (confirm("지금까지 쓴 내용은 저장되지 않아요. 그만둘까요?")) { session = null; $("flow").classList.add("hidden"); $("home").classList.remove("hidden"); } };
 $("again").onclick = () => { $("done").classList.add("hidden"); $("home").classList.remove("hidden"); window.scrollTo({top:0,behavior:"smooth"}); };
